@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · Ogno Agent</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
+  <style>
+    :root { color-scheme: dark; }
+    body {
+      background:
+        radial-gradient(760px 460px at 18% 8%, rgba(61,220,151,.12), transparent 62%),
+        radial-gradient(700px 420px at 88% 92%, rgba(56,189,248,.1), transparent 60%),
+        radial-gradient(520px 320px at 60% 30%, rgba(167,139,250,.06), transparent 60%),
+        #070a10;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+    .noise::after {
+      content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .035;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.018));
+      border: 1px solid rgba(255,255,255,.09);
+      box-shadow: 0 40px 120px -40px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.06);
+      backdrop-filter: blur(18px);
+    }
+    .google-btn { transition: transform .18s, box-shadow .18s, border-color .18s, background .18s; }
+    .google-btn:hover { transform: translateY(-2px); border-color: rgba(61,220,151,.4); box-shadow: 0 20px 45px -22px rgba(61,220,151,.55); background: rgba(255,255,255,.07); }
+    .google-btn:active { transform: translateY(0) scale(.99); }
+    .orb { position: fixed; border-radius: 999px; filter: blur(70px); pointer-events: none; }
+  </style>
+</head>
+<body class="noise font-sans text-slate-200 antialiased">
+  <div class="orb" style="width:320px;height:320px;background:rgba(61,220,151,.12);top:-90px;left:-60px"></div>
+  <div class="orb" style="width:360px;height:360px;background:rgba(56,189,248,.09);bottom:-140px;right:-90px"></div>
+
+  <main class="relative z-10 grid min-h-screen place-items-center px-5">
+    <div id="login-card" class="card w-full max-w-[420px] rounded-[22px] px-7 py-8 sm:px-9">
+      <div class="flex items-center gap-3">
+        <div class="grid h-11 w-11 place-items-center rounded-2xl border border-emerald-300/25 bg-emerald-400/10 text-emerald-300 shadow-[0_0_34px_-8px_rgba(61,220,151,.8)]">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-5 w-5"><path d="M12 3l7 4v10l-7 4-7-4V7l7-4z"/><path d="M12 8v8M8.5 10.5h7"/></svg>
+        </div>
+        <div>
+          <div class="text-[15px] font-extrabold tracking-tight text-white">Ogno Agent</div>
+          <div class="text-[10px] font-medium uppercase tracking-[.2em] text-slate-500">Private moderation panel</div>
+        </div>
+      </div>
+
+      <h1 class="mt-8 text-[26px] font-bold leading-tight tracking-tight text-white">Welcome back.</h1>
+      <p class="mt-2 text-[13px] leading-relaxed text-slate-400">
+        Sign in with a whitelisted Google account to manage modules, commands and moderation.
+      </p>
+
+      {% if has_error %}
+      <div class="mt-5 rounded-xl border border-rose-400/25 bg-rose-500/[.07] px-4 py-3 text-[12px] leading-relaxed text-rose-200">
+        {{ error }}
+      </div>
+      {% endif %}
+
+      <a href="/auth/google" class="google-btn mt-7 flex w-full items-center justify-center gap-3 rounded-xl border border-white/10 bg-white/[.04] px-4 py-3 text-[13px] font-semibold text-white">
+        <svg viewBox="0 0 24 24" class="h-4 w-4" aria-hidden="true">
+          <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 01-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/>
+          <path fill="#34A853" d="M12 24c3.2 0 6-1.1 7.9-2.9l-3.9-3c-1.1.7-2.4 1.2-4 1.2-3.1 0-5.7-2.1-6.7-4.9H1.4v3.1A12 12 0 0012 24z"/>
+          <path fill="#FBBC05" d="M5.3 14.4a7.2 7.2 0 010-4.6V6.7H1.4a12 12 0 000 10.8l3.9-3.1z"/>
+          <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.5 1.8l3.4-3.4A12 12 0 0012 0 12 12 0 001.4 6.7l3.9 3.1C6.3 6.9 8.9 4.8 12 4.8z"/>
+        </svg>
+        Continue with Google
+      </a>
+
+      <div class="mt-6 flex items-center gap-3 text-[10px] uppercase tracking-[.14em] text-slate-600">
+        <span class="h-px flex-1 bg-white/[.07]"></span>
+        Restricted access
+        <span class="h-px flex-1 bg-white/[.07]"></span>
+      </div>
+
+      <p class="mt-4 text-center text-[11px] leading-relaxed text-slate-500">
+        Only emails listed in <span class="rounded bg-white/[.05] px-1.5 py-0.5 font-mono text-[10px] text-slate-400">ADMIN_EMAILS</span> can enter.
+        Sessions are signed with <span class="text-slate-400">HttpOnly · Secure · SameSite=Lax</span> cookies.
+      </p>
+    </div>
+
+    <p class="mt-6 text-[10px] text-slate-600">Ogno Agent · self-hosted · slash commands only</p>
+  </main>
+
+  <script>
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduceMotion && window.gsap) {
+      gsap.from('#login-card', { y: 26, opacity: 0, duration: .7, ease: 'power3.out' });
+      gsap.from('.orb', { scale: .85, opacity: 0, duration: 1.4, stagger: .18, ease: 'power2.out' });
+      gsap.to('.orb', { y: 22, duration: 5, repeat: -1, yoyo: true, ease: 'sine.inOut', stagger: .6 });
+    }
+  </script>
+</body>
+</html>

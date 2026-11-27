@@ -1,0 +1,58 @@
+{% extends "layout.html" %}
+{% block title %}Warnings · Ogno Agent{% endblock %}
+
+{% block content %}
+<div data-anim="page-head" class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+  <div>
+    <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-emerald-300/80">Moderation</p>
+    <h1 class="mt-1 text-[26px] font-bold tracking-tight text-white">Warnings</h1>
+    <p class="mt-1 text-[12px] text-slate-500">Active warnings across the server.</p>
+  </div>
+  <span class="badge badge-slate">{{ warnings.len() }} active</span>
+</div>
+
+<div data-anim="card" class="card mt-4 overflow-hidden">
+  <div class="border-b border-white/[.06] px-5 py-4">
+    <form method="get" action="/warnings" class="flex flex-wrap gap-3">
+      <input type="hidden" name="csrf" value="{{ base.csrf }}">
+      <input class="field w-auto flex-1 min-w-[180px]" type="text" name="target" value="{{ target }}" placeholder="Target user ID (optional)">
+      <button class="btn-primary" type="submit">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        Filter
+      </button>
+      <a href="/warnings" class="btn-ghost">Reset</a>
+    </form>
+  </div>
+
+  {% if empty %}
+  <div class="px-5 py-10 text-center text-[12px] text-slate-500">No active warnings.</div>
+  {% else %}
+  <div class="overflow-x-auto">
+    <table class="w-full min-w-[700px]">
+      <thead class="table-head">
+        <tr><th>Case</th><th>Target</th><th>Moderator</th><th>Reason</th><th>Created</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for warning in warnings %}
+        <tr class="table-row" data-anim="row">
+          <td><a href="/cases/{{ warning.case_no }}" class="font-mono text-[12px] text-emerald-300 hover:text-emerald-200">#{{ warning.case_no }}</a></td>
+          <td class="max-w-[180px] truncate">{{ warning.target_tag }}</td>
+          <td class="text-slate-400">{{ warning.moderator_tag }}</td>
+          <td class="max-w-[220px] truncate text-slate-400">{{ warning.reason }}</td>
+          <td class="font-mono text-[11px] text-slate-500">{{ warning.created }}</td>
+          <td>
+            <form method="post" action="/warnings/{{ warning.id }}/clear" hx-swap="outerHTML swap:1s">
+              <input type="hidden" name="csrf" value="{{ base.csrf }}">
+              <button class="grid h-8 w-8 place-items-center rounded-lg border border-white/[.07] text-slate-500 transition hover:border-emerald-400/30 hover:text-emerald-300" title="Clear warning">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-3.5 w-3.5"><path d="M9 12l2 2 4-4M12 3l7 4v5c0 4.4-3 8-7 9-4-1-7-4.6-7-9V7l7-4z"/></svg>
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

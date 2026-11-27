@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+/* Hallmark · playful · dark · anchor violet */
+/* critique: tokens in @theme, focus-visible, reduced-motion, overflow-x clip, capped container, transform/opacity motion */
+
+@theme {
+  --font-sans: "DM Sans", ui-sans-serif, system-ui;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui;
+
+  --color-paper: oklch(0.08 0.02 285);
+  --color-paper-2: oklch(0.11 0.018 285);
+  --color-paper-3: oklch(0.14 0.016 285);
+  --color-ink: oklch(0.96 0.008 285);
+  --color-ink-muted: oklch(0.72 0.012 285);
+  --color-ink-dim: oklch(0.52 0.014 285);
+  --color-rule: oklch(0.28 0.01 285);
+  --color-rule-soft: oklch(0.2 0.01 285);
+  --color-accent: oklch(0.65 0.22 285);
+  --color-accent-strong: oklch(0.58 0.24 285);
+  --color-accent-ink: oklch(0.98 0.01 285);
+  --color-accent-soft: oklch(0.65 0.22 285 / 0.12);
+  --color-focus: oklch(0.7 0.2 285);
+  --color-danger: oklch(0.7 0.19 15);
+  --color-success: oklch(0.74 0.15 160);
+  --color-warn: oklch(0.8 0.15 85);
+
+  --radius-card: 16px;
+  --radius-control: 10px;
+  --container-page: 1240px;
+}
+
+html,
+body {
+  overflow-x: clip;
+}
+
+html {
+  color-scheme: dark;
+  scroll-behavior: smooth;
+}
+
+body {
+  background:
+    radial-gradient(1100px 520px at 100% -10%, oklch(0.65 0.22 285 / 0.08), transparent 60%),
+    var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--color-accent-soft);
+  color: var(--color-ink);
+}
+
+*:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.field:focus-visible {
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

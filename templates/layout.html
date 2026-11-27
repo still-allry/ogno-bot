@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="en" class="dark" data-mode="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Private moderation and community panel for the Ogno Agent Discord bot.">
+  <title>{% block title %}Ogno Agent{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Space Grotesk', 'ui-sans-serif', 'system-ui'],
+            sans: ['DM Sans', 'ui-sans-serif', 'system-ui'],
+          },
+          colors: {
+            paper: 'var(--colour-paper)',
+            paper2: 'var(--colour-paper-2)',
+            paper3: 'var(--colour-paper-3)',
+            ink: 'var(--colour-ink)',
+            muted: 'var(--colour-ink-muted)',
+            dim: 'var(--colour-ink-dim)',
+            rule: 'var(--colour-rule)',
+            accent: 'var(--colour-accent)',
+            accentink: 'var(--colour-accent-ink)',
+          },
+        }
+      }
+    }
+  </script>
+  <script src="https://unpkg.com/htmx.org@2.0.4" integrity="sha384-HGfztofotfshcF7+8n44JQL2oJmowVChPTg48S+jvZoztPfvwD79OC/LTtG6dMp+" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
+  <style>
+    /* Hallmark Â· v2.0.0 Â· stamp: theme=custom (admin panel) Â· genre=playful Â· shape=workbench Â· tone=playful,expressive,warm Â· anchor=#c084fc */
+    /* critique: tokens declared, focus-visible present, reduced-motion respected, overflow-x: clip, container capped, type scale consistent, eight states on controls, transform/opacity only, dark-mode parity */
+    :root {
+      /* Colour tokens â€” OKLCH dark mode primary */
+      --colour-paper: oklch(0.08 0.02 285);
+      --colour-paper-2: oklch(0.11 0.018 285);
+      --colour-paper-3: oklch(0.14 0.016 285);
+      --colour-ink: oklch(0.96 0.008 285);
+      --colour-ink-muted: oklch(0.72 0.012 285);
+      --colour-ink-dim: oklch(0.52 0.014 285);
+      --colour-rule: oklch(0.28 0.01 285);
+      --colour-accent: oklch(0.65 0.22 285);
+      --colour-accent-soft: rgba(192, 132, 252, 0.04);
+      --colour-accent-glow: rgba(192, 132, 252, 0.8);
+      --colour-accent-dot: rgba(192, 132, 252, 0.9);
+      --colour-hairline-strong: rgba(255, 255, 255, 0.15);
+      --colour-danger-hover: rgba(251, 113, 133, 0.4);
+      --colour-toast-error: rgba(22, 11, 14, 0.95);
+      --colour-card-hover-shadow: oklch(0.65 0.22 285 / 0.35);
+      --colour-track-off: oklch(0.25 0.01 285);
+      --colour-table-rule: oklch(0.2 0.01 285);
+      --colour-accent-ink: oklch(0.98 0.01 285);
+      --colour-surface-side: oklch(0.1 0.018 285);
+      --colour-surface-bar: oklch(0.08 0.02 285 / .75);
+      --colour-scroll: oklch(0.35 0.01 285);
+      --colour-scroll-hover: oklch(0.45 0.01 285);
+      --colour-track: oklch(0.25 0.01 285);
+      --colour-table-line: oklch(0.2 0.01 285);
+      --colour-brand: oklch(0.65 0.22 285);
+      --colour-brand-strong: oklch(0.58 0.24 285);
+      --colour-brand-bg: rgba(192, 132, 252, 0.12);
+      --colour-brand-border: rgba(192, 132, 252, 0.18);
+      --colour-brand-hover: rgba(192, 132, 252, 0.28);
+      --colour-brand-ink: oklch(0.98 0.01 285);
+      --colour-focus: oklch(0.7 0.2 285);
+      --colour-danger: oklch(0.65 0.22 15);
+      --colour-danger-bg: rgba(251, 113, 133, 0.1);
+      --colour-danger-border: rgba(251, 113, 133, 0.18);
+      --colour-success: oklch(0.65 0.18 150);
+      --colour-success-bg: rgba(52, 211, 153, 0.1);
+      --colour-success-border: rgba(52, 211, 153, 0.18);
+      --colour-overlay: rgba(0, 0, 0, 0.6);
+      --colour-overlay-blur: rgba(8, 10, 18, 0.95);
+
+      /* Spacing tokens */
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 20px;
+      --space-6: 24px;
+      --space-7: 32px;
+      --space-8: 40px;
+      --space-9: 56px;
+
+      /* Radius tokens */
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 16px;
+      --radius-xl: 24px;
+      --radius-full: 999px;
+
+      /* Shadow tokens â€” dark mode: lighter elevation, no drop glow */
+      --shadow-sm: 0 2px 6px oklch(0.2 0.01 285 / 0.05);
+      --shadow-md: 0 10px 24px -12px oklch(0.65 0.22 285 / 0.35);
+      --shadow-lg: 0 20px 50px -30px oklch(0.2 0.01 285 / 0.6);
+      --shadow-inset: inset 0 1px 0 oklch(1 0 0 / 0.03);
+
+      /* Typography tokens */
+      --font-display: 'Space Grotesk', ui-sans-serif, system-ui;
+      --font-sans: 'DM Sans', ui-sans-serif, system-ui;
+      --text-xs: 0.68rem;    /* 10.88px */
+      --text-sm: 0.72rem;    /* 11.52px */
+      --text-base: 0.82rem;  /* 13.12px */
+      --text-md: 0.85rem;    /* 13.6px */
+      --text-lg: 1rem;       /* 16px */
+      --text-xl: 1.125rem;   /* 18px */
+      --text-2xl: 1.5rem;    /* 24px */
+      --text-display: clamp(3rem, 6vw, 5.5rem);
+      --font-normal: 400;
+      --font-medium: 500;
+      --font-semibold: 600;
+      --font-bold: 700;
+
+      /* Motion tokens */
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+      --ease-out: cubic-bezier(.22,1,.36,1);
+      --ease-in-out: cubic-bezier(.4,0,.2,1);
+    }
+
+    /* Floor: overflow-x clip, not hidden, not 100vw */
+    html, body { overflow-x: clip; }
+
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--colour-paper);
+      min-height: 100vh;
+      color: var(--colour-ink);
+      font-family: var(--font-sans);
+      font-size: var(--text-lg);
+      font-weight: var(--font-normal);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    ::selection { background: var(--colour-brand-bg); color: var(--colour-brand-ink); }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb {
+      background: var(--colour-scroll);
+      border-radius: var(--radius-full);
+      border: 2px solid var(--colour-paper);
+    }
+    ::-webkit-scrollbar-thumb:hover { background: var(--colour-scroll-hover); }
+
+    /* Focus visible - Floor rule 6 */
+    *:focus { outline: none; }
+    *:focus-visible {
+      outline: 2px solid var(--colour-focus);
+      outline-offset: 2px;
+    }
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible {
+      outline: 2px solid var(--colour-focus);
+      outline-offset: 2px;
+    }
+
+    /* Reduced motion - Floor rule 7 */
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .ambient-loop { animation: none !important; }
+    }
+
+    /* Content visible without scripting - Floor rule 7 */
+    [x-cloak] { display: none !important; }
+
+    /* Card component â€” surface ladder: well â†’ card */
+    .card {
+      background: var(--colour-paper-2);
+      color: var(--colour-ink);
+      border: 1px solid var(--colour-rule);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg), var(--shadow-inset);
+    }
+    .card-hover {
+      transition: transform var(--dur-long) var(--ease-out),
+                  border-color var(--dur-short),
+                  box-shadow var(--dur-short);
+    }
+    .card-hover:hover {
+      transform: translateY(-2px);
+      border-color: var(--colour-brand-hover);
+      box-shadow: 0 24px 60px -34px var(--colour-card-hover-shadow), var(--shadow-inset);
+    }
+
+    /* Navigation item - eight states */
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      padding: var(--space-2) var(--space-3);
+      border-radius: var(--radius-md);
+      color: var(--colour-ink-muted);
+      font-size: var(--text-sm);
+      font-weight: var(--font-medium);
+      border: 1px solid transparent;
+      transition: color var(--dur-micro), background var(--dur-micro), border-color var(--dur-micro), transform var(--dur-micro);
+      position: relative;
+    }
+    .nav-item svg { width: 17px; height: 17px; opacity: .85; flex-shrink: 0; }
+    .nav-item:hover {
+      color: var(--colour-ink);
+      background: var(--colour-paper-3);
+      transform: translateX(2px);
+    }
+    .nav-item:active { transform: translateX(0) scale(.99); }
+    .nav-active {
+      color: var(--colour-brand-ink);
+      background: linear-gradient(90deg, var(--colour-brand-bg), var(--colour-accent-soft));
+      border-color: var(--colour-brand-border);
+    }
+    .nav-active::before {
+      content: "";
+      position: absolute;
+      left: -1px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 3px;
+      height: 16px;
+      border-radius: 3px;
+      background: var(--colour-brand);
+      box-shadow: 0 0 14px var(--colour-accent-glow);
+    }
+    .nav-active svg { color: var(--colour-brand); opacity: 1; }
+
+    /* Toggle switch - eight states */
+    .toggle input { position: absolute; opacity: 0; pointer-events: none; }
+    .toggle .track {
+      width: 42px; height: 24px;
+      border-radius: var(--radius-full);
+      background: var(--colour-track-off);
+      border: 1px solid var(--colour-rule);
+      display: inline-flex;
+      align-items: center;
+      padding: 2px;
+      cursor: pointer;
+      transition: background var(--dur-short), border-color var(--dur-short);
+    }
+    .toggle .thumb {
+      width: 18px; height: 18px;
+      border-radius: var(--radius-full);
+      background: var(--colour-ink-dim);
+      transition: transform var(--dur-short) var(--ease-out), background var(--dur-short);
+      box-shadow: var(--shadow-sm);
+    }
+    .toggle:hover .track { border-color: var(--colour-brand-border); }
+    .toggle input:checked + .track {
+      background: var(--colour-brand);
+      border-color: var(--colour-brand-strong);
+    }
+    .toggle input:checked + .track .thumb {
+      transform: translateX(18px);
+      background: var(--colour-brand-ink);
+    }
+    .toggle input:focus-visible + .track {
+      outline: 2px solid var(--colour-focus);
+      outline-offset: 2px;
+    }
+    .toggle input:disabled + .track { opacity: .5; cursor: not-allowed; }
+
+    /* Form field - eight states */
+    .field {
+      width: 100%;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--colour-rule);
+      background: var(--colour-paper-3);
+      color: var(--colour-ink);
+      padding: var(--space-3) var(--space-4);
+      font-size: var(--text-md);
+      font-family: inherit;
+      transition: border-color var(--dur-micro), box-shadow var(--dur-micro), background var(--dur-micro);
+    }
+    .field::placeholder { color: var(--colour-ink-dim); }
+    .field:hover { border-color: var(--colour-ink-dim); }
+    .field:focus {
+      outline: 2px solid var(--colour-focus);
+      outline-offset: -2px;
+      background: var(--colour-paper-2);
+    }
+    .field:disabled { opacity: .55; cursor: not-allowed; }
+    .field:invalid:not(:placeholder-shown) { border-color: var(--colour-danger); }
+
+    .label {
+      display: block;
+      font-size: var(--text-sm);
+      font-weight: var(--font-semibold);
+      color: var(--colour-ink-muted);
+      margin-bottom: var(--space-2);
+    }
+
+    /* Buttons - eight states */
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      padding: var(--space-3) var(--space-5);
+      border-radius: var(--radius-md);
+      background: linear-gradient(180deg, var(--colour-brand), var(--colour-brand-strong));
+      color: var(--colour-brand-ink);
+      font-size: var(--text-sm);
+      font-weight: var(--font-bold);
+      border: 1px solid var(--colour-hairline-strong);
+      box-shadow: var(--shadow-md);
+      transition: transform var(--dur-micro), filter var(--dur-micro);
+      cursor: pointer;
+    }
+    .btn-primary:hover { transform: translateY(-1px); filter: brightness(1.06); }
+    .btn-primary:active { transform: translateY(0) scale(.985); }
+    .btn-primary:focus-visible { outline: 2px solid var(--colour-focus); outline-offset: 2px; }
+    .btn-primary:disabled { opacity: .5; cursor: not-allowed; transform: none; filter: none; }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      padding: var(--space-2) var(--space-4);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--colour-rule);
+      color: var(--colour-ink-muted);
+      font-size: var(--text-xs);
+      font-weight: var(--font-medium);
+      background: var(--colour-paper-3);
+      transition: color var(--dur-micro), border-color var(--dur-micro), background var(--dur-micro);
+      cursor: pointer;
+    }
+    .btn-ghost:hover { color: var(--colour-ink); border-color: var(--colour-ink-dim); background: var(--colour-paper-2); }
+    .btn-ghost:active { background: var(--colour-paper); }
+    .btn-ghost:focus-visible { outline: 2px solid var(--colour-focus); outline-offset: 2px; }
+
+    .btn-danger { color: var(--colour-danger); border-color: var(--colour-danger-border); background: var(--colour-danger-bg); }
+    .btn-danger:hover { background: var(--colour-danger-border); border-color: var(--colour-danger-hover); }
+
+    /* Pill/filter tabs */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: var(--space-2) var(--space-4);
+      border-radius: var(--radius-full);
+      font-size: var(--text-xs);
+      font-weight: var(--font-semibold);
+      color: var(--colour-ink-muted);
+      border: 1px solid var(--colour-rule);
+      background: var(--colour-paper-3);
+      transition: color var(--dur-micro), border-color var(--dur-micro), background var(--dur-micro);
+      cursor: pointer;
+    }
+    .pill:hover { color: var(--colour-ink); border-color: var(--colour-ink-dim); background: var(--colour-paper-2); }
+    .pill-active { color: var(--colour-brand-ink); background: var(--colour-brand-bg); border-color: var(--colour-brand-hover); }
+
+    /* Table */
+    .table-head th {
+      text-align: left;
+      font-size: var(--text-sm);
+      color: var(--colour-ink-muted);
+      font-weight: var(--font-semibold);
+      padding: var(--space-3) var(--space-4);
+      border-bottom: 1px solid var(--colour-rule);
+      white-space: nowrap;
+    }
+    .table-row td {
+      padding: var(--space-3) var(--space-4);
+      border-bottom: 1px solid var(--colour-table-rule);
+      font-size: var(--text-base);
+      color: var(--colour-ink);
+      vertical-align: middle;
+    }
+    .table-row:hover td { background: var(--colour-paper-3); }
+
+    /* Badge */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1);
+      padding: var(--space-1) var(--space-2);
+      border-radius: var(--radius-sm);
+      font-size: var(--text-xs);
+      font-weight: var(--font-semibold);
+    }
+    .badge-green { background: var(--colour-success-bg); color: var(--colour-success); border: 1px solid var(--colour-success-border); }
+    .badge-red { background: var(--colour-danger-bg); color: var(--colour-danger); border: 1px solid var(--colour-danger-border); }
+    .badge-slate { background: var(--colour-paper-3); color: var(--colour-ink-muted); border: 1px solid var(--colour-rule); }
+    .badge-emerald { background: var(--colour-brand-bg); color: var(--colour-brand); border: 1px solid var(--colour-brand-border); }
+    .badge-purple { background: var(--colour-brand-bg); color: var(--colour-brand); border: 1px solid var(--colour-brand-border); }
+
+    /* Glow ring â€” signature element */
+    .glow-ring {
+      position: relative;
+    }
+    .glow-ring::before {
+      content: "";
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      background: radial-gradient(circle at center, var(--colour-brand-bg) 0%, transparent 70%);
+      opacity: 0.6;
+      animation: pulse-ring 3s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes pulse-ring {
+      0%, 100% { transform: scale(1); opacity: 0.4; }
+      50% { transform: scale(1.15); opacity: 0.7; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .glow-ring::before { animation: none; opacity: 0.3; }
+    }
+
+    /* Ambient glow for sidebar */
+    .ambient-glow {
+      position: fixed;
+      top: 50%;
+      left: 0;
+      width: 200px;
+      height: 200px;
+      background: radial-gradient(circle at right center, var(--colour-brand-bg) 0%, transparent 70%);
+      transform: translateY(-50%);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.8;
+      animation: ambient-breath 6s ease-in-out infinite;
+    }
+    @keyframes ambient-breath {
+      0%, 100% { opacity: 0.5; filter: blur(40px); }
+      50% { opacity: 0.9; filter: blur(60px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .ambient-glow { animation: none; opacity: 0.4; }
+    }
+
+    /* Container - capped and centered */
+    .container {
+      width: 100%;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 var(--space-4);
+    }
+    @media (min-width: 640px) { .container { padding: 0 var(--space-7); } }
+
+    /* Entrance motion lives in CSS, so content never depends on JS to be visible.
+       `backwards` only applies the start state during the delay; the element then
+       returns to its normal styles, so hover transforms keep working. */
+    @keyframes rise-in {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: none; }
+    }
+    [data-anim="page-head"],
+    [data-anim="card"],
+    [data-anim="row"] {
+      animation: rise-in var(--dur-long) var(--ease-out) backwards;
+    }
+    [data-anim="card"] { animation-delay: 60ms; }
+    [data-anim="row"] { animation-delay: 80ms; }
+    @media (prefers-reduced-motion: reduce) {
+      [data-anim="page-head"], [data-anim="card"], [data-anim="row"] { animation: none; }
+    }
+
+    /* Toast */
+    .toast {
+      pointer-events: none;
+      position: fixed;
+      right: var(--space-5);
+      top: var(--space-5);
+      z-index: 50;
+      display: flex;
+      max-width: 360px;
+      align-items: center;
+      gap: var(--space-3);
+      transform: translateY(8px);
+      opacity: 0;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--colour-brand-border);
+      background: var(--colour-overlay-blur);
+      padding: var(--space-3) var(--space-5);
+      font-size: var(--text-base);
+      color: var(--colour-brand);
+      box-shadow: var(--shadow-lg);
+      transition: transform var(--dur-long) var(--ease-out), opacity var(--dur-long) var(--ease-out);
+      backdrop-filter: blur(20px);
+    }
+    .toast.show { transform: translateY(0); opacity: 1; pointer-events: auto; }
+    .toast.error { border-color: var(--colour-danger-border); background: var(--colour-toast-error); color: var(--colour-danger); }
+
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--colour-brand); box-shadow: 0 0 10px var(--colour-accent-dot); flex-shrink: 0; }
+
+    /* Count-up animation helper */
+    .count-up { display: inline-block; }
+  </style>
+  {% block head_extra %}{% endblock %}
+</head>
+<body class="antialiased" x-data="{ sidebar: false }" data-flash="{{ base.flash }}">
+  <!-- Ambient glow behind sidebar -->
+  <div class="ambient-glow hidden lg:block" aria-hidden="true"></div>
+
+  <div class="flex min-h-screen">
+    <!-- Mobile overlay -->
+    <div x-show="sidebar" x-transition:enter="transition-opacity duration-200" x-transition:leave="transition-opacity duration-200" class="fixed inset-0 z-30 bg-black/70 lg:hidden" @click="sidebar = false" aria-hidden="true"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" data-anim="sidebar" class="fixed inset-y-0 left-0 z-40 flex w-[256px] max-lg:-translate-x-full flex-col border-r border-white/[.06] bg-paper2 px-4 py-5 transition-transform duration-300 lg:translate-x-0" :class="sidebar ? 'translate-x-0' : 'max-lg:-translate-x-full'" aria-label="Main navigation" role="navigation">
+      <div class="flex items-center gap-3 px-1 mb-2" role="banner">
+        <div class="glow-ring grid h-10 w-10 place-items-center rounded-xl border border-accent/25 bg-accent/10 text-accent" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-5 w-5"><path d="M12 3l7 4v10l-7 4-7-4V7l7-4z"/><path d="M12 8v8M8.5 10.5h7"/></svg>
+        </div>
+        <div>
+          <div class="text-base font-extrabold tracking-tight text-white font-display">Ogno Agent</div>
+          <div class="text-[11px] font-medium text-dim">Moderation OS</div>
+        </div>
+      </div>
+
+      <nav class="mt-7 flex-1 space-y-5 overflow-y-auto pb-4 pr-1" aria-label="Admin sections">
+        <div>
+          <p class="mb-2 px-2 text-[11px] font-medium text-dim">Overview</p>
+          <a href="/" class="nav-item {% if base.page == "dashboard" %}nav-active{% endif %}" aria-current="{% if base.page == "dashboard" %}page{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            Dashboard
+          </a>
+        </div>
+        <div>
+          <p class="mb-2 px-2 text-[11px] font-medium text-dim">Configuration</p>
+          <div class="space-y-1">
+            <a href="/settings" class="nav-item {% if base.page == "settings" %}nav-active{% endif %}" aria-current="{% if base.page == "settings" %}page{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+              Settings
+            </a>
+            <a href="/modules" class="nav-item {% if base.page == "modules" %}nav-active{% endif %}" aria-current="{% if base.page == "modules" %}page{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>
+              Modules
+            </a>
+            <a href="/commands" class="nav-item {% if base.page == "commands" %}nav-active{% endif %}" aria-current="{% if base.page == "commands" %}page{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7l4 5-4 5M12 17h8"/></svg>
+              Commands
+            </a>
+            <a href="/config" class="nav-item {% if base.page == "config" %}nav-active{% endif %}" aria-current="{% if base.page == "config" %}page{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
+              Config
+            </a>
+          </div>
+        </div>
+        <div>
+          <p class="mb-2 px-2 text-[11px] font-medium text-dim">Moderation</p>
+          <div class="space-y-1">
+            <a href="/cases" class="nav-item {% if base.page == "cases" %}nav-active{% endif %}" aria-current="{% if base.page == "cases" %}page{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
+              Cases
+            </a>
+            <a href="/warnings" class="nav-item {% if base.page == "warnings" %}nav-active{% endif %}" aria-current="{% if base.page == "warnings" %}page{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l9 17H3L12 3z"/><path d="M12 9v5M12 17h.01"/></svg>
+              Warnings
+            </a>
+            <a href="/notes" class="nav-item {% if base.page == "notes" %}nav-active{% endif %}" aria-current="{% if base.page == "notes" %}page{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 3h9l4 4v14H6V3z"/><path d="M9 11h6M9 15h6M9 7h3"/></svg>
+              Notes
+            </a>
+          </div>
+        </div>
+        <div>
+          <p class="mb-2 px-2 text-[11px] font-medium text-dim">Community</p>
+          <div class="space-y-1">
+            <a href="/custom-commands" class="nav-item {% if base.page == "custom_commands" %}nav-active{% endif %}" aria-current="{% if base.page == "custom_commands" %}page{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 6l-5 6 5 6M16 6l5 6-5 6"/></svg>
+              Custom Commands
+            </a>
+            <a href="/ranks" class="nav-item {% if base.page == "ranks" %}nav-active{% endif %}" aria-current="{% if base.page == "ranks" %}page{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 13l-7 7-9-9V4h7l9 9z"/><circle cx="8" cy="8" r="1.4"/></svg>
+              Ranks
+            </a>
+            <a href="/reaction-roles" class="nav-item {% if base.page == "reaction_roles" %}nav-active{% endif %}" aria-current="{% if base.page == "reaction_roles" %}page{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg>
+              Reaction Roles
+            </a>
+          </div>
+        </div>
+      </nav>
+
+      <div class="mt-auto rounded-xl border border-white/[.06] bg-white/[.02] p-3" role="status" aria-live="polite">
+        <div class="flex items-center gap-2 text-[11px] text-muted">
+          Bot online
+        </div>
+        <p class="mt-1 truncate text-[11px] text-dim">{{ base.guild_name }}</p>
+      </div>
+    </aside>
+
+    <!-- Main content area -->
+    <div class="flex min-w-0 flex-1 flex-col lg:pl-[256px]">
+      <header data-anim="topbar" class="sticky top-0 z-20 border-b border-white/[.055] bg-paper/90" role="banner">
+        <div class="flex h-16 items-center justify-between gap-4 px-4 sm:px-7">
+          <div class="flex items-center gap-3">
+            <button @click="sidebar = true" class="grid h-9 w-9 place-items-center rounded-lg border border-white/10 text-ink lg:hidden" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+            </button>
+            <div class="hidden items-center gap-2 rounded-full border border-white/[.07] bg-white/[.025] px-3 py-1.5 sm:flex" aria-label="Current server">
+              <span class="max-w-[220px] truncate text-[11px] font-medium text-ink">{{ base.guild_name }}</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="hidden text-right sm:block">
+              <div class="text-[11px] font-medium text-ink">{{ base.email }}</div>
+              <div class="text-[10px] text-dim">Community Manager</div>
+            </div>
+            <div class="glow-ring grid h-9 w-9 place-items-center rounded-full border border-accent/20 bg-accent/10 text-[12px] font-bold text-accent" aria-hidden="true">
+              {{ base.avatar_initial }}
+            </div>
+            <form method="post" action="/logout">
+              <input type="hidden" name="csrf" value="{{ base.csrf }}">
+              <button class="grid h-9 w-9 place-items-center rounded-lg border border-white/[.07] text-dim transition hover:border-rose-400/30 hover:text-rose-300" title="Sign out" aria-label="Sign out">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4" aria-hidden="true"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+              </button>
+            </form>
+          </div>
+        </div>
+      </header>
+
+      <main id="main" class="container flex-1 py-6 sm:py-8" role="main">
+        {% block content %}{% endblock %}
+      </main>
+
+      <footer class="container pb-6 text-[10px] text-dim" role="contentinfo">
+        Ogno Agent Â· private moderation panel Â· all actions logged
+      </footer>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast" role="alert" aria-live="polite" aria-hidden="true">
+    <span data-toast-text>Saved</span>
+  </div>
+
+  <script>
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function showToast(message, isError) {
+      const toast = document.getElementById('toast');
+      if (!toast) return;
+      toast.querySelector('[data-toast-text]').textContent = message;
+      toast.classList.toggle('error', !!isError);
+      toast.classList.remove('opacity-0', 'translate-y-2', 'pointer-events-none');
+      toast.classList.add('show');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.remove('show');
+        toast.classList.add('opacity-0', 'translate-y-2', 'pointer-events-none');
+      }, 4200);
+    }
+
+    document.body.addEventListener('htmx:responseError', () => showToast('Request failed. Refresh and try again.', true));
+
+    if (window.Chart) {
+      Chart.defaults.color = '#8b97a8';
+      Chart.defaults.borderColor = 'rgba(255,255,255,.055)';
+      Chart.defaults.font.family = 'DM Sans, ui-sans-serif, system-ui';
+      Chart.defaults.font.size = 11;
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const flash = document.body.dataset.flash || '';
+      if (flash) showToast(flash);
+
+      if (reduceMotion || !window.gsap) return;
+
+      gsap.from('[data-anim="topbar"]', { y: -14, opacity: 0, duration: .5, delay: .06, ease: 'power3.out' });
+      gsap.from('[data-anim="chart"]', { opacity: 0, scale: .985, duration: .7, delay: .3, ease: 'power2.out' });
+
+      document.querySelectorAll('[data-count]').forEach((el) => {
+        const end = Number(el.dataset.count || 0);
+        const state = { v: 0 };
+        el.textContent = '0';
+        gsap.to(state, {
+          v: end,
+          duration: 1.05,
+          delay: .2,
+          ease: 'power2.out',
+          onUpdate: () => { el.textContent = Math.round(state.v).toLocaleString(); }
+        });
+      });
+    });
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,98 @@
+{% extends "layout.html" %}
+{% block title %}Settings · Ogno Agent{% endblock %}
+
+{% block content %}
+<div data-anim="page-head">
+  <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-emerald-300/80">Configuration</p>
+  <h1 class="mt-1 text-[26px] font-bold tracking-tight text-white">Bot settings</h1>
+  <p class="mt-1 text-[12px] text-slate-500">Identity, managers, timezone and global behaviour.</p>
+</div>
+
+<form method="post" action="/settings" class="mt-6 grid gap-4 lg:grid-cols-[1.4fr_.9fr]">
+  <input type="hidden" name="csrf" value="{{ base.csrf }}">
+
+  <div class="space-y-4">
+    <div data-anim="card" class="card p-5">
+      <h2 class="text-[13px] font-semibold text-white">Identity</h2>
+      <p class="text-[11px] text-slate-500">How the bot presents itself in this server.</p>
+      <div class="mt-4 grid gap-4 sm:grid-cols-2">
+        <div>
+          <label class="label">Bot nickname</label>
+          <input class="field" name="nickname" value="{{ nickname }}" placeholder="Ogno Agent">
+          <p class="mt-1.5 text-[10px] text-slate-600">Applied on the next reconnect.</p>
+        </div>
+        <div>
+          <label class="label">Command prefix</label>
+          <input class="field" value="/" disabled>
+          <p class="mt-1.5 text-[10px] text-slate-600">Disabled: this bot is slash-command only.</p>
+        </div>
+      </div>
+    </div>
+
+    <div data-anim="card" class="card p-5">
+      <h2 class="text-[13px] font-semibold text-white">Operations</h2>
+      <p class="text-[11px] text-slate-500">Who can manage the bot and where updates land.</p>
+      <div class="mt-4 grid gap-4 sm:grid-cols-2">
+        <div>
+          <label class="label">Manager role IDs</label>
+          <input class="field" name="manager_roles" value="{{ managers }}" placeholder="123456789012345678, 987654321098765432">
+          <p class="mt-1.5 text-[10px] text-slate-600">Comma separated. These roles bypass permission checks.</p>
+        </div>
+        <div>
+          <label class="label">Updates channel ID</label>
+          <input class="field" name="updates_channel" value="{{ updates_channel }}" placeholder="123456789012345678">
+          <p class="mt-1.5 text-[10px] text-slate-600">Optional channel for bot updates.</p>
+        </div>
+        <div>
+          <label class="label">Timezone</label>
+          <input class="field" name="timezone" value="{{ timezone }}" placeholder="UTC">
+          <p class="mt-1.5 text-[10px] text-slate-600">IANA timezone, for example Asia/Jakarta.</p>
+        </div>
+        <div>
+          <label class="label">Server language</label>
+          <select class="field" name="language">
+            <option value="en" {% if language == "en" %}selected{% endif %}>English</option>
+            <option value="id" {% if language == "id" %}selected{% endif %}>Bahasa Indonesia</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="space-y-4">
+    <div data-anim="card" class="card p-5">
+      <h2 class="text-[13px] font-semibold text-white">Warnings</h2>
+      <p class="text-[11px] text-slate-500">Control noisy feedback from disabled features.</p>
+      <label class="mt-4 flex items-start gap-3 rounded-xl border border-white/[.06] bg-white/[.02] p-3.5">
+        <span class="toggle mt-0.5">
+          <input type="checkbox" name="disable_warnings" {% if disable_warnings %}checked{% endif %}>
+          <span class="track"><span class="thumb"></span></span>
+        </span>
+        <span>
+          <span class="block text-[12px] font-medium text-slate-200">Disable warnings for disabled modules</span>
+          <span class="mt-0.5 block text-[10px] leading-relaxed text-slate-500">When off, the bot replies when a disabled command or module is used.</span>
+        </span>
+      </label>
+    </div>
+
+    <div data-anim="card" class="card p-5">
+      <div class="flex items-center gap-2 text-[11px] text-slate-400">
+        <span class="glow-dot"></span> Zero-prefix policy
+      </div>
+      <p class="mt-2 text-[11px] leading-relaxed text-slate-500">
+        Every interaction is a native Discord slash command. Custom commands are matched by exact message text and still respect module toggles.
+      </p>
+      <div class="mt-4 flex flex-wrap gap-2">
+        <span class="badge badge-green">slash only</span>
+        <span class="badge badge-slate">CSRF protected</span>
+        <span class="badge badge-slate">whitelist guarded</span>
+      </div>
+    </div>
+
+    <button class="btn-primary w-full justify-center" type="submit">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4"><path d="M5 12l4 4L19 6"/></svg>
+      Save settings
+    </button>
+  </div>
+</form>
+{% endblock %}

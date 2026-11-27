@@ -1,0 +1,57 @@
+{% extends "layout.html" %}
+{% block title %}Commands · Ogno Agent{% endblock %}
+
+{% block content %}
+<div data-anim="page-head" class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+  <div>
+    <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-emerald-300/80">Configuration</p>
+    <h1 class="mt-1 text-[26px] font-bold tracking-tight text-white">Commands</h1>
+    <p class="mt-1 text-[12px] text-slate-500">Toggle individual slash commands. Disabled commands reply with a clear message.</p>
+  </div>
+  <span class="badge badge-slate">Slash only</span>
+</div>
+
+<div class="mt-6 space-y-4">
+  {% for group in groups %}
+  <div data-anim="card" class="card overflow-hidden">
+    <div class="flex items-center justify-between border-b border-white/[.06] px-5 py-3.5">
+      <h2 class="text-[13px] font-semibold text-white">{{ group.category }}</h2>
+      <span class="badge badge-slate">{{ group.commands.len() }} commands</span>
+    </div>
+    <div class="divide-y divide-white/[.04]">
+      {% for command in group.commands %}
+      <div class="flex items-center justify-between gap-4 px-5 py-3 transition hover:bg-white/[.015]" data-anim="row">
+        <div class="flex min-w-0 items-center gap-3">
+          <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-white/[.06] bg-white/[.02] font-mono text-[11px] text-emerald-300">/</span>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="truncate text-[12px] font-semibold text-slate-200">{{ command.name }}</span>
+              {% if command.enabled %}
+              <span class="badge badge-green">on</span>
+              {% else %}
+              <span class="badge badge-red">off</span>
+              {% endif %}
+            </div>
+            <p class="truncate text-[10px] text-slate-500">{{ command.description }}</p>
+          </div>
+        </div>
+        <form hx-post="/commands/{{ command.name }}/toggle" hx-swap="none" method="post" class="shrink-0">
+          <input type="hidden" name="csrf" value="{{ base.csrf }}">
+          <label class="toggle" title="Toggle /{{ command.name }}">
+            <input type="checkbox" {% if command.enabled %}checked{% endif %} onchange="this.form.requestSubmit()">
+            <span class="track"><span class="thumb"></span></span>
+          </label>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div data-anim="card" class="card mt-4 p-4">
+  <p class="text-[11px] leading-relaxed text-slate-500">
+    Toggles are written to SQLite immediately. The bot checks the toggle before parsing any command, so a disabled command never executes.
+  </p>
+</div>
+{% endblock %}

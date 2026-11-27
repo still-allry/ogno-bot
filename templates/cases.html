@@ -1,0 +1,77 @@
+{% extends "layout.html" %}
+{% block title %}Cases · Ogno Agent{% endblock %}
+
+{% block content %}
+<div data-anim="page-head" class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+  <div>
+    <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-emerald-300/80">Moderation</p>
+    <h1 class="mt-1 text-[26px] font-bold tracking-tight text-white">Cases</h1>
+    <p class="mt-1 text-[12px] text-slate-500">Browse and filter moderation history.</p>
+  </div>
+  <span class="badge badge-slate">{{ cases.len() }} cases</span>
+</div>
+
+<div data-anim="card" class="card mt-4 overflow-hidden">
+  <div class="border-b border-white/[.06] px-5 py-4">
+    <form method="get" action="/cases" class="flex flex-wrap gap-3">
+      <input type="hidden" name="csrf" value="{{ base.csrf }}">
+      <select class="field w-auto flex-1 min-w-[140px]" name="kind">
+        <option value="" {% if kind == "" %}selected{% endif %}>All types</option>
+        <option value="ban" {% if kind == "ban" %}selected{% endif %}>Ban</option>
+        <option value="kick" {% if kind == "kick" %}selected{% endif %}>Kick</option>
+        <option value="warn" {% if kind == "warn" %}selected{% endif %}>Warn</option>
+        <option value="mute" {% if kind == "mute" %}selected{% endif %}>Mute</option>
+        <option value="unmute" {% if kind == "unmute" %}selected{% endif %}>Unmute</option>
+        <option value="unban" {% if kind == "unban" %}selected{% endif %}>Unban</option>
+        <option value="softban" {% if kind == "softban" %}selected{% endif %}>Softban</option>
+        <option value="purge" {% if kind == "purge" %}selected{% endif %}>Purge</option>
+        <option value="lock" {% if kind == "lock" %}selected{% endif %}>Lock</option>
+        <option value="unlock" {% if kind == "unlock" %}selected{% endif %}>Unlock</option>
+        <option value="lockdown" {% if kind == "lockdown" %}selected{% endif %}>Lockdown</option>
+        <option value="note" {% if kind == "note" %}selected{% endif %}>Note</option>
+      </select>
+      <input class="field w-auto flex-1 min-w-[140px]" type="text" name="target" value="{{ target }}" placeholder="Target user ID">
+      <button class="btn-primary" type="submit">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        Filter
+      </button>
+      <a href="/cases" class="btn-ghost">Reset</a>
+    </form>
+  </div>
+
+  {% if empty %}
+  <div class="px-5 py-10 text-center text-[12px] text-slate-500">No cases match your filters.</div>
+  {% else %}
+  <div class="overflow-x-auto">
+    <table class="w-full min-w-[700px]">
+      <thead class="table-head">
+        <tr><th>Case</th><th>Type</th><th>Target</th><th>Moderator</th><th>Reason</th><th>Status</th><th>Created</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for case in cases %}
+        <tr class="table-row" data-anim="row">
+          <td><a href="/cases/{{ case.case_no }}" class="font-mono text-[12px] text-emerald-300 hover:text-emerald-200">#{{ case.case_no }}</a></td>
+          <td><span class="badge badge-slate">{{ case.kind }}</span></td>
+          <td class="max-w-[180px] truncate">{{ case.target_tag }}</td>
+          <td class="text-slate-400">{{ case.moderator_tag }}</td>
+          <td class="max-w-[220px] truncate text-slate-400">{{ case.reason }}</td>
+          <td>
+            {% if case.active %}<span class="badge badge-green">active</span>{% else %}<span class="badge badge-slate">cleared</span>{% endif %}
+          </td>
+          <td class="font-mono text-[11px] text-slate-500">{{ case.created }}</td>
+          <td>
+            <form method="post" action="/cases/{{ case.id }}/delete" hx-swap="outerHTML swap:1s">
+              <input type="hidden" name="csrf" value="{{ base.csrf }}">
+              <button class="grid h-8 w-8 place-items-center rounded-lg border border-white/[.07] text-slate-500 transition hover:border-rose-400/30 hover:text-rose-300" title="Delete case">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-3.5 w-3.5"><path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

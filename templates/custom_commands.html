@@ -1,0 +1,70 @@
+{% extends "layout.html" %}
+{% block title %}Custom Commands · Ogno Agent{% endblock %}
+
+{% block content %}
+<div data-anim="page-head" class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+  <div>
+    <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-emerald-300/80">Community</p>
+    <h1 class="mt-1 text-[26px] font-bold tracking-tight text-white">Custom commands</h1>
+    <p class="mt-1 text-[12px] text-slate-500">Trigger text → response. Max 25 per server.</p>
+  </div>
+  <span class="badge badge-slate">{{ commands.len() }}/25</span>
+</div>
+
+<div data-anim="card" class="card mt-4 p-5">
+  <h2 class="text-[13px] font-semibold text-white">Add command</h2>
+  <p class="text-[11px] text-slate-500">Exact match trigger. Case-insensitive.</p>
+  <form method="post" action="/custom-commands" class="mt-4 grid gap-4 sm:grid-cols-[1fr_1fr_auto]">
+    <input type="hidden" name="csrf" value="{{ base.csrf }}">
+    <div>
+      <label class="label">Trigger</label>
+      <input class="field" name="name" placeholder="hello" maxlength="32" required>
+    </div>
+    <div>
+      <label class="label">Response</label>
+      <input class="field" name="response" placeholder="Hello there!" maxlength="2000" required>
+    </div>
+    <button class="btn-primary self-end" type="submit">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4"><path d="M12 5v14M5 12h14"/></svg>
+      Add
+    </button>
+  </form>
+</div>
+
+<div data-anim="card" class="card mt-4 overflow-hidden">
+  {% if empty %}
+  <div class="p-5 text-center text-[12px] text-slate-500">No custom commands yet. Add one above.</div>
+  {% else %}
+  <div class="divide-y divide-white/[.04]">
+    {% for cmd in commands %}
+    <div class="flex items-center justify-between gap-4 px-5 py-4 transition hover:bg-white/[.015]" data-anim="row">
+      <div class="flex min-w-0 items-center gap-3">
+        <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-emerald-300/20 bg-emerald-400/10 font-mono text-[11px] text-emerald-300">/</span>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="truncate text-[12px] font-semibold text-slate-200">{{ cmd.name }}</span>
+          </div>
+          <p class="truncate text-[10px] text-slate-500">{{ cmd.response }}</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <form method="post" action="/custom-commands/{{ cmd.id }}/edit" hx-swap="none" class="inline">
+          <input type="hidden" name="csrf" value="{{ base.csrf }}">
+          <input type="hidden" name="response" value="{{ cmd.response }}">
+          <button class="grid h-8 w-8 place-items-center rounded-lg border border-white/[.07] text-slate-500 transition hover:border-emerald-400/30 hover:text-emerald-300" title="Edit response">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-3.5 w-3.5"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </button>
+        </form>
+        <form method="post" action="/custom-commands/{{ cmd.id }}/delete" hx-swap="outerHTML swap:1s" class="inline">
+          <input type="hidden" name="csrf" value="{{ base.csrf }}">
+          <button class="grid h-8 w-8 place-items-center rounded-lg border border-white/[.07] text-slate-500 transition hover:border-rose-400/30 hover:text-rose-300" title="Delete command">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-3.5 w-3.5"><path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+          </button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

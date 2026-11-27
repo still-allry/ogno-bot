@@ -1,0 +1,73 @@
+{% extends "layout.html" %}
+{% block title %}Config · Ogno Agent{% endblock %}
+
+{% block content %}
+<div data-anim="page-head">
+  <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-emerald-300/80">Configuration</p>
+  <h1 class="mt-1 text-[26px] font-bold tracking-tight text-white">Server config</h1>
+  <p class="mt-1 text-[12px] text-slate-500">Welcome, logs, autoroles and lockdown channels.</p>
+</div>
+
+<form method="post" action="/config" class="mt-6 grid gap-4 lg:grid-cols-2">
+  <input type="hidden" name="csrf" value="{{ base.csrf }}">
+
+  <div class="space-y-4">
+    <div data-anim="card" class="card p-5">
+      <h2 class="text-[13px] font-semibold text-white">Channels</h2>
+      <p class="text-[11px] text-slate-500">Where the bot posts messages and logs.</p>
+      <div class="mt-4 grid gap-4">
+        <div>
+          <label class="label">Welcome channel ID</label>
+          <input class="field" name="welcome_channel" value="{{ welcome_channel }}" placeholder="123456789012345678">
+        </div>
+        <div>
+          <label class="label">Log channel ID</label>
+          <input class="field" name="log_channel" value="{{ log_channel }}" placeholder="123456789012345678">
+        </div>
+        <div class="sm:col-span-2">
+          <label class="label">Welcome message</label>
+          <textarea class="field min-h-[80px] resize-y" name="welcome_message" rows="3" placeholder="Welcome {user} to {server}!">{{ welcome_message }}</textarea>
+          <p class="mt-1.5 text-[10px] text-slate-600">Placeholders: {user}, {server}</p>
+        </div>
+      </div>
+    </div>
+
+    <div data-anim="card" class="card p-5">
+      <h2 class="text-[13px] font-semibold text-white">Autoroles on join</h2>
+      <p class="text-[11px] text-slate-500">Role IDs granted when a member joins. Requires Welcome module enabled.</p>
+      <div class="mt-4">
+        <label class="label">Role IDs (comma separated)</label>
+        <input class="field" name="autorole_ids" value="{{ autoroles }}" placeholder="123456789012345678, 987654321098765432">
+        <p class="mt-1.5 text-[10px] text-slate-600">Bot must have Manage Roles and the role must be below its highest role.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="space-y-4">
+    <div data-anim="card" class="card p-5">
+      <h2 class="text-[13px] font-semibold text-white">Lockdown channels</h2>
+      <p class="text-[11px] text-slate-500">Channels affected by /lockdown. Empty = all text channels.</p>
+      <div class="mt-4">
+        <label class="label">Channel IDs (comma separated)</label>
+        <input class="field" name="lockdown_channel_ids" value="{{ lockdowns }}" placeholder="123456789012345678, 987654321098765432">
+        <p class="mt-1.5 text-[10px] text-slate-600">Only text and announcement channels work.</p>
+      </div>
+    </div>
+
+    <div data-anim="card" class="card p-5">
+      <h2 class="text-[13px] font-semibold text-white">Quick actions</h2>
+      <p class="text-[11px] text-slate-500">Jump to related configuration pages.</p>
+      <div class="mt-4 flex flex-wrap gap-2">
+        <a href="/modules" class="btn-ghost">Modules</a>
+        <a href="/commands" class="btn-ghost">Commands</a>
+        <a href="/settings" class="btn-ghost">Bot settings</a>
+      </div>
+    </div>
+
+    <button class="btn-primary w-full justify-center" type="submit">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4"><path d="M5 12l4 4L19 6"/></svg>
+      Save config
+    </button>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,237 @@
+{% extends "layout.html" %}
+{% block title %}Dashboard · Ogno Agent{% endblock %}
+
+{% block content %}
+<div data-anim="page-head" class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+  <div>
+    <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-emerald-300/80">Server overview</p>
+    <h1 class="mt-1 text-[26px] font-bold tracking-tight text-white">Dashboard</h1>
+    <p class="mt-1 text-[12px] text-slate-500">Live community health, moderation and growth signals.</p>
+  </div>
+  <div class="flex items-center gap-2">
+    <a href="/?period=today" class="pill {% if period == "today" %}pill-active{% endif %}">Today</a>
+    <a href="/?period=7" class="pill {% if period == "7" %}pill-active{% endif %}">7 Days</a>
+    <a href="/?period=30" class="pill {% if period == "30" %}pill-active{% endif %}">30 Days</a>
+  </div>
+</div>
+
+<div class="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+  <div data-anim="card" class="card card-hover p-4">
+    <div class="flex items-start justify-between">
+      <div>
+        <p class="text-[10px] font-semibold uppercase tracking-[.14em] text-slate-500">Members</p>
+        <p class="mt-2 text-2xl font-bold tracking-tight text-white"><span data-count="{{ total_members }}">{{ total_members }}</span></p>
+      </div>
+      <div class="grid h-8 w-8 place-items-center rounded-lg bg-emerald-400/10 text-emerald-300">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 2.7-5 6-5s6 2 6 5M16 4a3 3 0 010 6M18 20c0-2.4-1-4.2-2.7-5"/></svg>
+      </div>
+    </div>
+    <p class="mt-2 flex items-center gap-1.5 text-[11px] text-slate-500"><span class="glow-dot"></span><span class="text-emerald-300">{{ online }}</span> online now</p>
+  </div>
+
+  <div data-anim="card" class="card card-hover p-4">
+    <div class="flex items-start justify-between">
+      <div>
+        <p class="text-[10px] font-semibold uppercase tracking-[.14em] text-slate-500">Joined</p>
+        <p class="mt-2 text-2xl font-bold tracking-tight text-white"><span data-count="{{ joined }}">{{ joined }}</span></p>
+      </div>
+      <div class="grid h-8 w-8 place-items-center rounded-lg bg-sky-400/10 text-sky-300">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4"><path d="M12 4v12M6 10l6-6 6 6M4 20h16"/></svg>
+      </div>
+    </div>
+    <p class="mt-2 text-[11px] text-slate-500">New members in period</p>
+  </div>
+
+  <div data-anim="card" class="card card-hover p-4">
+    <div class="flex items-start justify-between">
+      <div>
+        <p class="text-[10px] font-semibold uppercase tracking-[.14em] text-slate-500">Left</p>
+        <p class="mt-2 text-2xl font-bold tracking-tight text-white"><span data-count="{{ left }}">{{ left }}</span></p>
+      </div>
+      <div class="grid h-8 w-8 place-items-center rounded-lg bg-rose-400/10 text-rose-300">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4"><path d="M12 20V8M6 14l6 6 6-6M4 4h16"/></svg>
+      </div>
+    </div>
+    <p class="mt-2 text-[11px] text-slate-500">Departures in period</p>
+  </div>
+
+  <div data-anim="card" class="card card-hover p-4">
+    <div class="flex items-start justify-between">
+      <div>
+        <p class="text-[10px] font-semibold uppercase tracking-[.14em] text-slate-500">Net growth</p>
+        <p class="mt-2 text-2xl font-bold tracking-tight {% if net >= 0 %}text-emerald-300{% else %}text-rose-300{% endif %}">
+          {% if net >= 0 %}+{% endif %}<span data-count="{{ net }}">{{ net }}</span>
+        </p>
+      </div>
+      <div class="grid h-8 w-8 place-items-center rounded-lg bg-violet-400/10 text-violet-300">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>
+      </div>
+    </div>
+    <p class="mt-2 text-[11px] text-slate-500">Joined minus left</p>
+  </div>
+
+  <div data-anim="card" class="card card-hover p-4">
+    <p class="text-[10px] font-semibold uppercase tracking-[.14em] text-slate-500">Messages</p>
+    <p class="mt-2 text-2xl font-bold tracking-tight text-white"><span data-count="{{ messages }}">{{ messages }}</span></p>
+    <p class="mt-2 text-[11px] text-slate-500">All guild messages</p>
+  </div>
+
+  <div data-anim="card" class="card card-hover p-4">
+    <p class="text-[10px] font-semibold uppercase tracking-[.14em] text-slate-500">Avg daily chatters</p>
+    <p class="mt-2 text-2xl font-bold tracking-tight text-white"><span data-count="{{ avg_chatters }}">{{ avg_chatters }}</span></p>
+    <p class="mt-2 text-[11px] text-slate-500">Unique authors per day</p>
+  </div>
+
+  <div data-anim="card" class="card card-hover p-4">
+    <p class="text-[10px] font-semibold uppercase tracking-[.14em] text-slate-500">Automod actions</p>
+    <p class="mt-2 text-2xl font-bold tracking-tight text-amber-300"><span data-count="{{ automod }}">{{ automod }}</span></p>
+    <p class="mt-2 text-[11px] text-slate-500">Spam, mentions, invites</p>
+  </div>
+
+  <div data-anim="card" class="card card-hover p-4">
+    <p class="text-[10px] font-semibold uppercase tracking-[.14em] text-slate-500">Mod actions</p>
+    <p class="mt-2 text-2xl font-bold tracking-tight text-sky-300"><span data-count="{{ mod_actions }}">{{ mod_actions }}</span></p>
+    <p class="mt-2 text-[11px] text-slate-500">Cases opened in period</p>
+  </div>
+</div>
+
+<div class="mt-4 grid gap-4 lg:grid-cols-2">
+  <div data-anim="chart" class="card p-4 sm:p-5">
+    <div class="flex items-center justify-between">
+      <div>
+        <h2 class="text-[13px] font-semibold text-white">Member count</h2>
+        <p class="text-[11px] text-slate-500">Snapshots of total and online members</p>
+      </div>
+      <span class="badge badge-green">Live</span>
+    </div>
+    <div class="mt-4 h-[240px]"><canvas id="membersChart"></canvas></div>
+  </div>
+
+  <div data-anim="chart" class="card p-4 sm:p-5">
+    <div class="flex items-center justify-between">
+      <div>
+        <h2 class="text-[13px] font-semibold text-white">Joins and leaves</h2>
+        <p class="text-[11px] text-slate-500">Daily movement in the selected period</p>
+      </div>
+      <span class="badge badge-slate">Daily</span>
+    </div>
+    <div class="mt-4 h-[240px]"><canvas id="growthChart"></canvas></div>
+  </div>
+</div>
+
+<div data-anim="card" class="card mt-4 overflow-hidden">
+  <div class="flex items-center justify-between border-b border-white/[.06] px-5 py-4">
+    <div>
+      <h2 class="text-[13px] font-semibold text-white">Recent cases</h2>
+      <p class="text-[11px] text-slate-500">Latest moderation activity</p>
+    </div>
+    <a href="/cases" class="btn-ghost">View all</a>
+  </div>
+  {% if recent_empty %}
+  <div class="px-5 py-10 text-center text-[12px] text-slate-500">No moderation cases yet.</div>
+  {% else %}
+  <div class="overflow-x-auto">
+    <table class="w-full min-w-[620px]">
+      <thead class="table-head">
+        <tr><th>Case</th><th>Type</th><th>Target</th><th>Moderator</th><th>Reason</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for case in recent %}
+        <tr class="table-row" data-anim="row">
+          <td><a href="/cases/{{ case.case_no }}" class="font-mono text-[12px] text-emerald-300 hover:text-emerald-200">#{{ case.case_no }}</a></td>
+          <td><span class="badge badge-slate">{{ case.kind }}</span></td>
+          <td class="max-w-[180px] truncate">{{ case.target_tag }}</td>
+          <td class="text-slate-400">{{ case.moderator_tag }}</td>
+          <td class="max-w-[220px] truncate text-slate-400">{{ case.reason }}</td>
+          <td>
+            {% if case.active %}<span class="badge badge-green">active</span>{% else %}<span class="badge badge-slate">cleared</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (() => {
+    const labels = {{ member_labels|safe }};
+    const members = {{ member_values|safe }};
+    const online = {{ online_values|safe }};
+    const joinLabels = {{ join_labels|safe }};
+    const joins = {{ joined_values|safe }};
+    const leaves = {{ left_values|safe }};
+
+    const baseOptions = {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      animation: { duration: 900, easing: 'easeOutQuart' },
+      plugins: {
+        legend: { display: true, position: 'top', align: 'end', labels: { boxWidth: 8, boxHeight: 8, usePointStyle: true, pointStyle: 'circle', padding: 14 } },
+        tooltip: {
+          backgroundColor: 'rgba(9,13,20,.94)',
+          borderColor: 'rgba(255,255,255,.1)',
+          borderWidth: 1,
+          padding: 10,
+          cornerRadius: 10,
+          titleFont: { size: 11, weight: '600' },
+          bodyFont: { size: 11 },
+          displayColors: true,
+          boxWidth: 6,
+          boxHeight: 6,
+          usePointStyle: true
+        }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkipPadding: 18 } },
+        y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,.05)' }, ticks: { precision: 0 } }
+      }
+    };
+
+    const membersCanvas = document.getElementById('membersChart');
+    if (membersCanvas) {
+      const ctx = membersCanvas.getContext('2d');
+      const fill = ctx.createLinearGradient(0, 0, 0, 240);
+      fill.addColorStop(0, 'rgba(61,220,151,.28)');
+      fill.addColorStop(1, 'rgba(61,220,151,0)');
+      new Chart(membersCanvas, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Members', data: members, borderColor: '#3ddc97', backgroundColor: fill, fill: true, tension: .38, borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, pointHoverBackgroundColor: '#3ddc97' },
+            { label: 'Online', data: online, borderColor: 'rgba(56,189,248,.85)', backgroundColor: 'transparent', borderDash: [5, 5], tension: .38, borderWidth: 1.6, pointRadius: 0, pointHoverRadius: 4 }
+          ]
+        },
+        options: baseOptions
+      });
+    }
+
+    const growthCanvas = document.getElementById('growthChart');
+    if (growthCanvas) {
+      const ctx = growthCanvas.getContext('2d');
+      const fillJoin = ctx.createLinearGradient(0, 0, 0, 240);
+      fillJoin.addColorStop(0, 'rgba(56,189,248,.22)');
+      fillJoin.addColorStop(1, 'rgba(56,189,248,0)');
+      const fillLeave = ctx.createLinearGradient(0, 0, 0, 240);
+      fillLeave.addColorStop(0, 'rgba(251,113,133,.18)');
+      fillLeave.addColorStop(1, 'rgba(251,113,133,0)');
+      new Chart(growthCanvas, {
+        type: 'line',
+        data: {
+          labels: joinLabels,
+          datasets: [
+            { label: 'Joins', data: joins, borderColor: '#38bdf8', backgroundColor: fillJoin, fill: true, tension: .38, borderWidth: 2, pointRadius: 0, pointHoverRadius: 4 },
+            { label: 'Leaves', data: leaves, borderColor: '#fb7185', backgroundColor: fillLeave, fill: true, tension: .38, borderWidth: 2, pointRadius: 0, pointHoverRadius: 4 }
+          ]
+        },
+        options: baseOptions
+      });
+    }
+  })();
+</script>
+{% endblock %}
