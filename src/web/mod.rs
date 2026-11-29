@@ -75,6 +75,20 @@ pub async fn serve(state: AppState) -> Result<()> {
         .route("/api/settings", get(api::get_settings).put(api::put_settings))
         .route("/api/modules", get(api::list_modules))
         .route("/api/modules/{key}", axum::routing::put(api::set_module))
+        .route("/api/automod/rules", get(api::list_automod_rules).post(api::add_automod_rule))
+        .route(
+            "/api/automod/rules/{id}",
+            axum::routing::put(api::edit_automod_rule).delete(api::delete_automod_rule),
+        )
+        .route(
+            "/api/automod/rules/{id}/enabled",
+            axum::routing::put(api::toggle_automod_rule),
+        )
+        .route(
+            "/api/automod/settings",
+            get(api::get_automod_settings).put(api::put_automod_settings),
+        )
+        .route("/api/automod/context", get(api::automod_context))
         .route("/api/commands", get(api::list_commands))
         .route("/api/commands/{name}", axum::routing::put(api::set_command))
         .route("/api/config", get(api::get_config).put(api::put_config))

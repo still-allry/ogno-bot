@@ -1,10 +1,10 @@
 pub mod commands;
 
+use crate::automod;
 use crate::config::Config;
 use crate::db;
 use anyhow::Result;
 use sqlx::SqlitePool;
-use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use twilight_cache_inmemory::InMemoryCache;
@@ -33,7 +33,7 @@ pub struct Context {
     pub cfg: Arc<Config>,
     pub app_id: Id<ApplicationMarker>,
     pub started: Instant,
-    pub automod: Arc<Mutex<HashMap<(u64, u64), Vec<Instant>>>>,
+    pub automod: Arc<Mutex<automod::Tracker>>,
 }
 
 pub fn intents() -> Intents {
@@ -319,67 +319,186 @@ async fn on_message(
     }
 
     if db::module_enabled(&ctx.pool, guild_id.get(), "automod").await {
-        if let Some(reason) = automod_check(ctx, message) {
-            let _ = ctx
-                .http
-                .delete_message(message.channel_id, message.id)
-                .await;
-            let until = Timestamp::from_secs(db::now() + 600).ok();
-            let _ = ctx
-                .http
-                .update_guild_member(guild_id, message.author.id)
-                .communication_disabled_until(until)
-                .await;
-            db::bump_metric(&ctx.pool, guild_id.get(), "automod", 1).await;
-            ctx.log_action(
-                guild_id.get(),
-                &format!(
-                    "🛡️ **Automod** · {} · deleted message from {} (`{}`)",
-                    reason,
-                    user_tag(&message.author),
-                    message.author.id
-                ),
-            )
-            .await;
-        }
+        run_automod(ctx, guild_id, message).await;
     }
 
     let _ = cfg;
     Ok(())
 }
 
-fn automod_check(
+/// Runs the guild's automod rules against one message and punishes the first
+/// rule that matches. One message can only trigger one rule.
+async fn run_automod(
     ctx: &Context,
+    guild_id: Id<GuildMarker>,
     message: &twilight_model::gateway::payload::incoming::MessageCreate,
-) -> Option<&'static str> {
-    if let Some(member) = &message.member {
-        if has_staff_permissions(member) {
-            return None;
+) {
+    let Ok(settings) = automod::load_settings(&ctx.pool, guild_id.get()).await else {
+        return;
+    };
+    if settings.ignore_bots && message.author.bot {
+        return;
+    }
+    if settings.ignore_staff && message.member.as_ref().is_some_and(has_staff_permissions) {
+        return;
+    }
+    let Ok(rules) = automod::list_enabled_rules(&ctx.pool, guild_id.get()).await else {
+        return;
+    };
+    if rules.is_empty() {
+        return;
+    }
+
+    let role_ids: Vec<u64> = message
+        .member
+        .as_ref()
+        .map(|member| member.roles.iter().map(|role| role.get()).collect())
+        .unwrap_or_default();
+    let recent = {
+        let mut tracker = match ctx.automod.lock() {
+            Ok(tracker) => tracker,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        tracker.push(guild_id.get(), message.author.id.get(), &message.content)
+    };
+    let facts = automod::Facts {
+        channel_id: message.channel_id.get(),
+        content: &message.content,
+        role_ids: &role_ids,
+    };
+
+    for rule in rules {
+        let Some(reason) = automod::evaluate(&rule, &facts, &recent) else {
+            continue;
+        };
+        enforce_automod(ctx, guild_id, message, &rule, &reason, &settings).await;
+        break;
+    }
+}
+
+/// Executes the action of the rule, sends the custom reply and writes the log.
+async fn enforce_automod(
+    ctx: &Context,
+    guild_id: Id<GuildMarker>,
+    message: &twilight_model::gateway::payload::incoming::MessageCreate,
+    rule: &automod::Rule,
+    reason: &str,
+    settings: &automod::Settings,
+) {
+    let action = rule.action.as_str();
+    let author = &message.author;
+    let tag = user_tag(author);
+
+    // The custom response replaces the default wording, so a rule never posts
+    // two messages in the same channel.
+    let custom_response = automod::build_custom_response(&rule.custom_response, author.id.get(), reason);
+
+    if settings.delete_message || matches!(action, "delete" | "autoban" | "instant_mute") {
+        let _ = ctx
+            .http
+            .delete_message(message.channel_id, message.id)
+            .await;
+    }
+
+    match action {
+        "automute" | "instant_mute" => {
+            let until = Timestamp::from_secs(db::now() + settings.mute_duration).ok();
+            let _ = ctx
+                .http
+                .update_guild_member(guild_id, author.id)
+                .communication_disabled_until(until)
+                .await;
+        }
+        "autoban" => {
+            let _ = ctx.http.create_ban(guild_id, author.id).await;
+        }
+        _ => {}
+    }
+
+    let case_kind = match action {
+        "warn" => "warn",
+        "automute" | "instant_mute" => "mute",
+        "autoban" => "ban",
+        _ => "automod",
+    };
+    let moderator_id = ctx
+        .cache
+        .current_user()
+        .map(|user| user.id.get())
+        .unwrap_or_default();
+    let case_reason = format!("{}: {reason}", rule.name);
+    let _ = db::add_case(
+        &ctx.pool,
+        db::NewCase {
+            guild_id: guild_id.get(),
+            kind: case_kind,
+            target_id: author.id.get(),
+            target_tag: &tag,
+            moderator_id,
+            moderator_tag: "Automod",
+            reason: &case_reason,
+        },
+        true,
+    )
+    .await;
+
+    // Enough warnings in a row and the member gets muted as well.
+    if action == "warn" && settings.max_warnings > 0 {
+        let warnings =
+            db::count_active_cases(&ctx.pool, guild_id.get(), "warn", author.id.get())
+                .await
+                .unwrap_or(0);
+        if warnings >= settings.max_warnings {
+            let until = Timestamp::from_secs(db::now() + settings.mute_duration).ok();
+            let _ = ctx
+                .http
+                .update_guild_member(guild_id, author.id)
+                .communication_disabled_until(until)
+                .await;
         }
     }
 
-    let content = message.content.to_lowercase();
-    if content.contains("discord.gg/") || content.contains("discord.com/invite/") {
-        return Some("invite link");
-    }
-    if message.mentions.len() > 5 || message.mention_roles.len() > 5 {
-        return Some("mass mention");
+    // The reply in the offending channel. A warning always says something, and
+    // a custom response replaces that wording instead of adding a second post.
+    let notice = match action {
+        "warn" => Some(custom_response.clone().unwrap_or_else(|| {
+            format!(
+                "<@{}> has been warned: {reason}. Read the rules and try again.",
+                author.id
+            )
+        })),
+        _ => custom_response.clone(),
+    };
+    if let Some(text) = notice {
+        let _ = ctx
+            .http
+            .create_message(message.channel_id)
+            .content(&text)
+            .await;
     }
 
-    let key = (message.guild_id?.get(), message.author.id.get());
-    let mut map = match ctx.automod.lock() {
-        Ok(map) => map,
-        Err(poisoned) => poisoned.into_inner(),
-    };
-    let entries = map.entry(key).or_default();
-    let cutoff = Instant::now() - Duration::from_secs(5);
-    entries.retain(|at| *at > cutoff);
-    entries.push(Instant::now());
-    if entries.len() > 5 {
-        entries.clear();
-        return Some("spam");
+    db::bump_metric(&ctx.pool, guild_id.get(), "automod", 1).await;
+    let log_line = format!(
+        "🛡️ **Automod** · {} · {} broke **{}** ({reason})",
+        rule.name,
+        tag,
+        automod::action_label(action)
+    );
+    let channel = rule
+        .log_channel_id
+        .as_deref()
+        .or(settings.default_log_channel_id.as_deref())
+        .and_then(parse_id);
+    match channel {
+        Some(channel) => {
+            let _ = ctx
+                .http
+                .create_message(Id::new(channel))
+                .content(&log_line)
+                .await;
+        }
+        None => ctx.log_action(guild_id.get(), &log_line).await,
     }
-    None
 }
 
 fn has_staff_permissions(member: &PartialMember) -> bool {

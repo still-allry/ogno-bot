@@ -47,7 +47,7 @@ export function CommandsPage() {
       {!data && !error && <Loading />}
 
       {data?.map((group) => (
-        <Card key={group.category} reveal className="overflow-hidden">
+        <Card key={group.category} className="overflow-hidden">
           <div className="flex items-center justify-between border-b border-rule px-5 py-3.5">
             <h2 className="font-display text-base font-semibold text-ink">{group.category}</h2>
             <Badge>{group.commands.length} commands</Badge>
@@ -56,7 +56,7 @@ export function CommandsPage() {
             {group.commands.map((command) => (
               <li key={command.name} className="flex items-center justify-between gap-4 px-5 py-3">
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-rule bg-paper-3 font-mono text-sm text-accent">/</span>
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[var(--radius-badge)] border border-rule bg-paper-3 font-mono text-sm text-accent">/</span>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="truncate font-mono text-sm font-semibold text-ink">{command.name}</span>

@@ -64,14 +64,14 @@ export function ReactionRolesPage() {
       {!data && !error && <Loading />}
 
       {data && (
-        <Card reveal className="overflow-hidden">
+        <Card className="overflow-hidden">
           {data.length === 0 ? (
             <Empty>No reaction roles configured. Add one above.</Empty>
           ) : (
             <ul className="divide-y divide-rule-soft">
               {data.map((row) => (
                 <li key={row.id} className="flex flex-wrap items-center gap-4 px-5 py-4">
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-rule bg-paper-3 text-lg">{row.emoji}</span>
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[var(--radius-badge)] border border-rule bg-paper-3 text-lg">{row.emoji}</span>
                   <p className="min-w-0 flex-1 font-mono text-xs text-ink-muted">
                     Channel {row.channelId} · Message {row.messageId} · Role {row.roleId}
                   </p>

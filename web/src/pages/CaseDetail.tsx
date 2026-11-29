@@ -52,31 +52,31 @@ export function CaseDetailPage() {
           <p className="text-sm text-ink-muted">Type</p>
           <p className="mt-2 font-display text-xl font-bold text-ink">{data.kind}</p>
         </Card>
-        <Card reveal className="p-5">
+        <Card className="p-5">
           <p className="text-sm text-ink-muted">Status</p>
           <div className="mt-2">
             <Badge tone={data.active ? "ok" : "neutral"}>{data.active ? "Active" : "Cleared"}</Badge>
           </div>
         </Card>
-        <Card reveal className="p-5">
+        <Card className="p-5">
           <p className="text-sm text-ink-muted">Created</p>
           <p className="mt-2 font-mono text-base text-ink">{data.created}</p>
         </Card>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card reveal className="p-5">
+        <Card className="p-5">
           <h2 className="font-display text-lg font-semibold text-ink">Target</h2>
           <p className="mt-2 text-ink">{data.targetTag}</p>
           <p className="mt-1 font-mono text-xs text-ink-dim">User ID {data.targetId}</p>
         </Card>
-        <Card reveal className="p-5">
+        <Card className="p-5">
           <h2 className="font-display text-lg font-semibold text-ink">Moderator</h2>
           <p className="mt-2 text-ink">{data.moderatorTag}</p>
         </Card>
       </div>
 
-      <Card reveal className="p-5">
+      <Card className="p-5">
         <h2 className="font-display text-lg font-semibold text-ink">Reason</h2>
         <p className="mt-3 whitespace-pre-wrap leading-relaxed text-ink-muted">{data.reason}</p>
       </Card>

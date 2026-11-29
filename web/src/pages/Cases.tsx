@@ -82,7 +82,7 @@ export function CasesPage() {
       {!data && !error && <Loading />}
 
       {data && (
-        <Card reveal className="overflow-hidden">
+        <Card className="overflow-hidden">
           {data.length === 0 ? (
             <Empty>No cases match your filters.</Empty>
           ) : (
@@ -104,7 +104,7 @@ export function CasesPage() {
                   {data.map((c) => (
                     <tr key={c.id} className="transition-colors hover:bg-paper-3">
                       <td className="px-5 py-3">
-                        <Link to={`/cases/${c.caseNo}`} className="font-mono text-accent hover:underline">
+                        <Link to={`/cases/${c.caseNo}`} className="tap-row font-mono text-accent hover:underline">
                           #{c.caseNo}
                         </Link>
                       </td>

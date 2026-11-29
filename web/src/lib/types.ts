@@ -95,3 +95,40 @@ export interface ReactionRole {
   emoji: string;
   roleId: string;
 }
+
+export interface AutomodRule {
+  id: number;
+  name: string;
+  ruleType: string;
+  description: string;
+  enabled: boolean;
+  action: string;
+  affectedRoles: string[];
+  ignoredRoles: string[];
+  affectedChannels: string[];
+  ignoredChannels: string[];
+  logChannelId: string;
+  customResponse: string;
+  keywords: string[];
+  threshold: number;
+}
+
+export interface AutomodSettings {
+  defaultAction: string;
+  defaultLogChannelId: string;
+  muteDuration: number;
+  deleteMessage: boolean;
+  ignoreBots: boolean;
+  ignoreStaff: boolean;
+  maxWarnings: number;
+}
+
+export interface DiscordOption {
+  id: string;
+  name: string;
+}
+
+export interface AutomodContext {
+  roles: DiscordOption[];
+  channels: DiscordOption[];
+}

@@ -1,32 +1,86 @@
 @import "tailwindcss";
 
-/* Hallmark · playful · dark · anchor violet */
-/* critique: tokens in @theme, focus-visible, reduced-motion, overflow-x clip, capped container, transform/opacity motion */
+/* Ogno Agent panel.
+   Direction: Material You (MD3) expressive, dark scheme, violet seed, community managers.
+   Dials: ENERGY 2 / RHYTHM 2 / MOTION 3.
+   Colour roles follow the MD3 surface / primary / container model, so elevation
+   comes from tonal steps instead of shadows. Every text pair was measured
+   against WCAG AA. */
 
 @theme {
   --font-sans: "DM Sans", ui-sans-serif, system-ui;
-  --font-display: "Space Grotesk", ui-sans-serif, system-ui;
+  --font-display: "Bricolage Grotesque", "DM Sans", ui-sans-serif, system-ui;
 
-  --color-paper: oklch(0.08 0.02 285);
-  --color-paper-2: oklch(0.11 0.018 285);
-  --color-paper-3: oklch(0.14 0.016 285);
-  --color-ink: oklch(0.96 0.008 285);
-  --color-ink-muted: oklch(0.72 0.012 285);
-  --color-ink-dim: oklch(0.52 0.014 285);
-  --color-rule: oklch(0.28 0.01 285);
-  --color-rule-soft: oklch(0.2 0.01 285);
-  --color-accent: oklch(0.65 0.22 285);
-  --color-accent-strong: oklch(0.58 0.24 285);
-  --color-accent-ink: oklch(0.98 0.01 285);
-  --color-accent-soft: oklch(0.65 0.22 285 / 0.12);
-  --color-focus: oklch(0.7 0.2 285);
-  --color-danger: oklch(0.7 0.19 15);
-  --color-success: oklch(0.74 0.15 160);
-  --color-warn: oklch(0.8 0.15 85);
+  /* MD3 surface roles. The page sits on surface, cards on surface-container,
+     controls on surface-container-high. */
+  --color-paper: #141218;
+  --color-paper-2: #211f26;
+  --color-paper-3: #2b2930;
 
-  --radius-card: 16px;
-  --radius-control: 10px;
+  --color-ink: #e6e0e9;
+  --color-ink-muted: #cac4d0;
+  --color-ink-dim: #938f99;
+
+  --color-rule: #49454f;
+  --color-rule-soft: #3a3640;
+  --color-edge: #938f99;
+
+  /* MD3 primary roles, violet seed. Pale primary on dark scheme, so filled
+     buttons carry dark text and links stay legible on the page surface. */
+  --color-accent: #d0bcff;
+  --color-accent-strong: #d0bcff;
+  --color-accent-stronger: #c2aef7;
+  --color-accent-ink: #381e72;
+  --color-accent-soft: rgb(208 188 255 / 0.14);
+  --color-focus: #d0bcff;
+
+  --color-danger: #f2b8b5;
+  --color-success: #7fdca6;
+
   --container-page: 1240px;
+}
+
+:root {
+  /* Radius scale. Cards are containers, controls are tighter, badges stay
+     small. Pills are reserved for buttons, chips and segmented controls. */
+  --radius-card: 20px;
+  --radius-control: 14px;
+  --radius-field: 14px;
+  --radius-badge: 8px;
+  --radius-dialog: 28px;
+
+  /* MD3 duration scale. */
+  --dur-fast: 140ms;
+  --dur-short: 200ms;
+  --dur-medium: 300ms;
+  --dur-slow: 400ms;
+  --dur-reveal: 520ms;
+  --dur-count: 800ms;
+
+  /* MD3 easing. */
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.42, 0.64, 1);
+
+  /* Chart palette mirrors the accent, success and danger tokens. */
+  --chart-1: #d0bcff;
+  --chart-2: #7fdca6;
+  --chart-3: #f2b8b5;
+  --chart-1-fill: rgba(208, 188, 255, 0.14);
+  --chart-2-fill: rgba(127, 220, 166, 0.14);
+  --chart-3-fill: rgba(242, 184, 181, 0.14);
+  --chart-grid: rgba(255, 255, 255, 0.06);
+  --chart-label: #cac4d0;
+
+  /* MD3 elevation level 3, used only by surfaces that float above the page. */
+  --shadow-overlay: 0 18px 40px -26px rgb(0 0 0 / 0.85);
+
+  /* MD3 switch geometry. */
+  --switch-track: 52px;
+  --switch-track-h: 32px;
+  --switch-thumb: 20px;
 }
 
 html,
@@ -36,17 +90,21 @@ body {
 
 html {
   color-scheme: dark;
-  scroll-behavior: smooth;
 }
 
 body {
-  background:
-    radial-gradient(1100px 520px at 100% -10%, oklch(0.65 0.22 285 / 0.08), transparent 60%),
-    var(--color-paper);
+  background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-sans);
+  font-size-adjust: from-font;
+  line-height: 1.5;
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Display type has its own x-height, so it needs its own normalisation. */
+.font-display {
+  font-size-adjust: from-font;
 }
 
 ::selection {
@@ -63,12 +121,711 @@ body {
   outline-offset: -2px;
 }
 
+/* A focused page title is a destination, not a control: keep the ring soft. */
+h1[tabindex="-1"]:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 8px;
+  border-radius: 6px;
+}
+
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+a[href],
+summary,
+select,
+input[type="checkbox"]:not(:disabled),
+input[type="radio"]:not(:disabled),
+label[for],
+label:has(> input[type="checkbox"]:not(:disabled)),
+label:has(> input[type="radio"]:not(:disabled)) {
+  cursor: pointer;
+}
+
+button:disabled,
+[aria-disabled="true"],
+input:disabled,
+select:disabled,
+textarea:disabled {
+  cursor: not-allowed;
+}
+
+/* MD3 state layer. A wash of the content colour sits on top of the control,
+   so hover and press read the same on every surface and the colour of the
+   control itself never has to change. */
+.pressable,
+.state-layer {
+  position: relative;
+  isolation: isolate;
+}
+
+.pressable::after,
+.state-layer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: currentColor;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pressable:hover::after,
+  .state-layer:hover::after {
+    opacity: 0.08;
+  }
+}
+
+.pressable:active::after,
+.state-layer:active::after {
+  opacity: 0.12;
+}
+
+.pressable:disabled::after,
+.state-layer:disabled::after {
+  opacity: 0;
+}
+
+/* Scroll reveal for content that enters late. Native where supported. */
+@keyframes reveal-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    .reveal {
+      animation: reveal-in linear both;
+      animation-timeline: view();
+      animation-range: entry;
+    }
+  }
+}
+
+/* MD3 switch. The track is a surface that fills with primary, the thumb is a
+   separate shape that travels and carries a check when the switch is on. */
+.md-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: var(--switch-track);
+  height: var(--switch-track-h);
+  flex: none;
+  padding: 0;
+  border: 2px solid var(--color-edge);
+  border-radius: 999px;
+  background: var(--color-paper-3);
+  transition:
+    background-color var(--dur-short) var(--ease-out),
+    border-color var(--dur-short) var(--ease-out);
+}
+
+.md-switch[aria-checked="true"] {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.md-switch-thumb {
+  position: absolute;
+  left: 4px;
+  display: grid;
+  place-items: center;
+  width: var(--switch-thumb);
+  height: var(--switch-thumb);
+  border-radius: 999px;
+  background: var(--color-paper-3);
+  border: 2px solid var(--color-edge);
+  transform: translateX(0);
+  transition:
+    transform var(--dur-short) var(--ease-out),
+    background-color var(--dur-short) var(--ease-out),
+    border-color var(--dur-short) var(--ease-out);
+}
+
+.md-switch[aria-checked="true"] .md-switch-thumb {
+  transform: translateX(calc(var(--switch-track) - var(--switch-thumb) - 8px));
+  background: var(--color-accent-ink);
+  border-color: var(--color-accent-ink);
+}
+
+.md-switch-check {
+  color: var(--color-accent);
+  opacity: 0;
+  transform: scale(0.6);
+  stroke-dasharray: 22;
+  stroke-dashoffset: 22;
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    transform var(--dur-short) var(--ease-decelerate),
+    stroke-dashoffset var(--dur-medium) var(--ease-out);
+}
+
+.md-switch[aria-checked="true"] .md-switch-check {
+  opacity: 1;
+  transform: scale(1);
+  stroke-dashoffset: 0;
+}
+
+/* Keep the tap target at 44px without growing the visible switch. */
+.md-switch::after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+}
+
+/* MD3 filled text field. The label starts inside the field and floats to the
+   top edge as soon as the field has focus or a value, so the field always
+   says what it is without a separate caption above it. */
+.md-field {
+  position: relative;
+  display: block;
+}
+
+.md-field-label {
+  position: absolute;
+  top: 8px;
+  left: 14px;
+  z-index: 1;
+  font-size: 0.75rem;
+  line-height: 1;
+  color: var(--color-ink-muted);
+  pointer-events: none;
+  transform: translateY(0);
+  transition:
+    transform var(--dur-short) var(--ease-out),
+    font-size var(--dur-short) var(--ease-out),
+    color var(--dur-short) var(--ease-out);
+}
+
+/* Empty and idle: the label sits inside the field and reads as the
+   placeholder. Focused or filled: it shrinks and moves to the top edge. */
+.md-field:has(input:placeholder-shown):not(:focus-within) .md-field-label,
+.md-field:has(textarea:placeholder-shown):not(:focus-within) .md-field-label {
+  font-size: 1rem;
+  transform: translateY(14px);
+}
+
+.md-field:has(textarea:placeholder-shown):not(:focus-within) .md-field-label {
+  transform: translateY(18px);
+}
+
+.md-field:focus-within .md-field-label {
+  color: var(--color-accent);
+}
+
+.field {
+  width: 100%;
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-field);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  transition:
+    border-color var(--dur-short) var(--ease-out),
+    box-shadow var(--dur-short) var(--ease-out);
+}
+
+.field:hover {
+  border-color: var(--color-ink-dim);
+}
+
+/* A locked field has to look locked: same shape, quieter surface, so a
+   manager sees that the value cannot be edited before they type. */
+.field:disabled {
+  background: var(--color-paper-2);
+  border-color: var(--color-rule);
+  color: var(--color-ink-dim);
+  -webkit-text-fill-color: var(--color-ink-dim);
+}
+
+.field:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+.field:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+/* A floating label takes the placeholder role, so the placeholder text only
+   shows once the label has moved out of the way. */
+.md-field .field::placeholder {
+  color: transparent;
+}
+
+.md-field:focus-within .field::placeholder {
+  color: var(--color-ink-dim);
+}
+
+/* Inside a floating-label field the control sits lower so the label has
+   room to sit above the value. */
+.md-field .field {
+  min-height: 3.5rem;
+  padding: 22px 14px 8px;
+}
+
+.md-field textarea.field {
+  min-height: 7.5rem;
+  padding-top: 26px;
+  resize: vertical;
+}
+
+/* The native select arrow is replaced with a chevron that matches the rest of
+   the panel. */
+.md-field select.field {
+  appearance: none;
+  padding-right: 40px;
+}
+
+.md-select-arrow {
+  position: absolute;
+  right: 12px;
+  top: 24px;
+  pointer-events: none;
+  color: var(--color-ink-muted);
+  transition:
+    transform var(--dur-short) var(--ease-out),
+    color var(--dur-short) var(--ease-out);
+}
+
+.md-field:focus-within .md-select-arrow {
+  color: var(--color-accent);
+}
+
+/* Keyboard users jump straight into the page. */
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 100;
+  transform: translateY(-250%);
+  transition: transform var(--dur-medium) var(--ease-out);
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  padding: 0.75rem 0.9rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* A text link inside a dense row still needs a finger-sized target. The
+   padding grows the hit area, the negative margin keeps the row the same
+   height. */
+.tap-row {
+  padding-block: 14px;
+  margin-block: -14px;
+}
+
+/* The filled action gives a little weight back on press, so a touch feels
+   answered beyond the state layer. */
+@media (prefers-reduced-motion: no-preference) {
+  .btn-primary:active {
+    transform: scale(0.98);
+  }
+}
+
+/* The sticky header settles as the page scrolls: the content sliding under
+   it gets a more solid surface instead of a blur that never ends. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .app-header {
+      animation: header-settle linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 140px;
+    }
+  }
+}
+
+@keyframes header-settle {
+  from {
+    background-color: rgb(20 18 24 / 0.85);
+  }
+  to {
+    background-color: rgb(20 18 24 / 0.97);
+  }
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+/* The chip strip on small screens needs an edge hint. */
+.nav-scroll-fade {
+  position: relative;
+}
+
+.nav-scroll-fade::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  width: 2rem;
+  pointer-events: none;
+  background: linear-gradient(to left, var(--color-paper), transparent);
+}
+
+/* MD3 navigation drawer. The active item is a pill that glides to the current
+   page, so the eye can follow the switch without hunting for a colour. */
+.nav-pill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--color-accent-soft);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.nav-item {
+  position: relative;
+  z-index: 1;
+}
+
+/* MD3 segmented button. One thumb slides under the active segment so the
+   control reads as a single moving object. */
+.segmented {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0;
+  padding: 4px;
+  border: 1px solid var(--color-edge);
+  border-radius: 999px;
+  background: var(--color-paper-3);
+}
+
+.segmented-thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / 3);
+  border-radius: 999px;
+  background: var(--color-accent);
+  transform: translateX(calc(var(--segment-index, 0) * 100%));
+  transition: transform var(--dur-medium) var(--ease-out);
+}
+
+.segmented-option {
+  position: relative;
+  z-index: 1;
+  border-radius: 999px;
+  color: var(--color-ink-muted);
+  transition: color var(--dur-short) var(--ease-out);
+}
+
+.segmented-option[aria-pressed="true"] {
+  color: var(--color-accent-ink);
+  font-weight: 600;
+}
+
+/* Modal dialog. The browser owns the top layer, so the page behind it must
+   not scroll when the pointer travels over the backdrop. */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* MD3 dialog. The browser owns the top layer, so the sheet stays in front of
+   the page while it fades. `overlay` and `display` ride along so the browser
+   keeps the element on screen for the length of the transition. */
+.md-dialog {
+  border: 0;
+  border-radius: var(--radius-dialog);
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  padding: 0;
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: var(--dur-short);
+  transition-timing-function: var(--ease-accelerate);
+  /* Separate declaration: older browsers drop the whole shorthand when it
+     carries allow-discrete. */
+  transition-behavior: allow-discrete;
+}
+
+.md-dialog[open]:not([data-closing]) {
+  opacity: 1;
+  transition-duration: var(--dur-medium);
+  transition-timing-function: var(--ease-decelerate);
+}
+
+.md-dialog[open]:not([data-closing]) {
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .md-dialog {
+    transform: scale(0.94);
+  }
+
+  .md-dialog[open]:not([data-closing]) {
+    transform: scale(1);
+  }
+
+  .md-dialog[open]:not([data-closing]) {
+    @starting-style {
+      transform: scale(0.92);
+    }
+  }
+}
+
+.md-dialog::backdrop {
+  background: rgb(0 0 0 / 0);
+  transition-property: background-color, display, overlay;
+  transition-duration: var(--dur-short);
+  transition-timing-function: var(--ease-accelerate);
+  transition-behavior: allow-discrete;
+}
+
+.md-dialog[open]:not([data-closing])::backdrop {
+  background: rgb(0 0 0 / 0.6);
+  transition-duration: var(--dur-medium);
+  transition-timing-function: var(--ease-out);
+}
+
+.md-dialog[open]:not([data-closing])::backdrop {
+  @starting-style {
+    background: rgb(0 0 0 / 0);
+  }
+}
+
+/* MD3 expressive container transform: the sheet scales in, then its parts
+   arrive one after another so the eye follows the sheet instead of the page
+   behind it. */
+@media (prefers-reduced-motion: no-preference) {
+  .md-dialog > div > * {
+    animation: dialog-content-in var(--dur-medium) var(--ease-decelerate) both;
+  }
+
+  .md-dialog > div > *:nth-child(2) {
+    animation-delay: 45ms;
+  }
+
+  .md-dialog > div > *:nth-child(3) {
+    animation-delay: 90ms;
+  }
+}
+
+@keyframes dialog-content-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* A list that arrives gets a short stagger, so the panel has one designed
+   moment instead of a wall of identical cards. */
+@media (prefers-reduced-motion: no-preference) {
+  .stagger-in > * {
+    animation: stagger-in var(--dur-medium) var(--ease-decelerate) both;
+    animation-delay: calc(var(--i, 0) * 45ms);
+  }
+}
+
+@keyframes stagger-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Disclosure panels. The marker is replaced by a chevron that rotates with
+   the open state. */
+details > summary {
+  list-style: none;
+}
+
+details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.accordion-chevron {
+  transition: transform var(--dur-medium) var(--ease-out);
+}
+
+details[open] > summary .accordion-chevron {
+  transform: rotate(90deg);
+}
+
+/* The disclosure panel slides open and closed on its own size, so the content
+   never teleports. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports selector(::details-content) {
+    details::details-content {
+      interpolate-size: allow-keywords;
+      overflow: clip;
+      contain: layout;
+      transition-property: block-size, content-visibility, display;
+      transition-duration: var(--dur-medium);
+      transition-timing-function: var(--ease-in-out);
+      transition-behavior: allow-discrete;
+    }
+
+    details:not([open])::details-content {
+      block-size: 0;
+    }
+  }
+}
+
+/* Route transition. Only the page body moves, the shell stays put. */
+main {
+  view-transition-name: panel-content;
+}
+
+@keyframes panel-out-forward {
+  to {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+
+@keyframes panel-in-forward {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes panel-out-backward {
+  to {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes panel-in-backward {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+
+::view-transition-group(panel-content) {
+  animation-duration: var(--dur-slow);
+  animation-timing-function: var(--ease-out);
+}
+
+html:active-view-transition-type(forward)::view-transition-old(panel-content) {
+  animation: panel-out-forward 90ms var(--ease-accelerate) both;
+}
+
+html:active-view-transition-type(forward)::view-transition-new(panel-content) {
+  animation: panel-in-forward var(--dur-slow) var(--ease-out) both;
+}
+
+html:active-view-transition-type(backward)::view-transition-old(panel-content) {
+  animation: panel-out-backward 90ms var(--ease-accelerate) both;
+}
+
+html:active-view-transition-type(backward)::view-transition-new(panel-content) {
+  animation: panel-in-backward var(--dur-slow) var(--ease-out) both;
+}
+
+/* Loading placeholder. A slow opacity pulse says "the data is still on its
+   way" without a sweeping bar that pulls the eye. */
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton {
+    animation: skeleton-pulse 1.6s var(--ease-in-out) infinite;
+  }
+}
+
+/* Toast. One transition carries the toast in and out along the same path, so
+   it never pops. */
+.toast {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity var(--dur-medium) var(--ease-decelerate),
+    transform var(--dur-medium) var(--ease-decelerate);
+}
+
+.toast[data-closing] {
+  opacity: 0;
+  transform: translateY(-10px) scale(0.97);
+  transition-duration: var(--dur-short);
+  transition-timing-function: var(--ease-accelerate);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  .accordion-chevron {
+    transition: none;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
+  .md-dialog > div > *,
+  .stagger-in > *,
+  .app-header {
+    animation: none !important;
+  }
+
+  /* Colour changes stay, movement goes. */
+  .pressable::after,
+  .state-layer::after {
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+
+  .md-switch-thumb,
+  .md-dialog,
+  .toast,
+  .segmented-thumb {
+    transition-duration: var(--dur-fast);
+  }
+
+  /* The check appears, it does not travel or draw. */
+  .md-switch .md-switch-check {
+    transform: none;
+    transition-property: opacity;
+  }
+
+  .md-switch[aria-checked] .md-switch-check {
+    transform: none;
+  }
+
+  .segmented-thumb {
+    transition-property: none;
+  }
+
+  .md-dialog {
+    transform: none;
   }
 }

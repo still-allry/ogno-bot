@@ -2,6 +2,7 @@
 //! `require_auth`; mutating handlers also require the `X-CSRF-Token` header.
 
 use super::{AppState, AuthUser};
+use crate::automod;
 use crate::bot;
 use crate::db::{self, CaseRow, CustomCommandRow, NoteRow, RankRow, ReactionRoleRow};
 use axum::extract::{Path, Query, State};
@@ -682,6 +683,352 @@ pub async fn delete_custom_command(
         .await
         .map_err(db_err)?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+// ---------------- automod ----------------
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AutomodRule {
+    id: i64,
+    name: String,
+    rule_type: String,
+    description: String,
+    enabled: bool,
+    action: String,
+    affected_roles: Vec<String>,
+    ignored_roles: Vec<String>,
+    affected_channels: Vec<String>,
+    ignored_channels: Vec<String>,
+    log_channel_id: String,
+    custom_response: String,
+    keywords: Vec<String>,
+    threshold: i64,
+}
+
+impl From<automod::Rule> for AutomodRule {
+    fn from(rule: automod::Rule) -> Self {
+        Self {
+            id: rule.id,
+            name: rule.name,
+            rule_type: rule.rule_type,
+            description: rule.description,
+            enabled: rule.enabled,
+            action: rule.action,
+            affected_roles: rule.affected_roles,
+            ignored_roles: rule.ignored_roles,
+            affected_channels: rule.affected_channels,
+            ignored_channels: rule.ignored_channels,
+            log_channel_id: rule.log_channel_id.unwrap_or_default(),
+            custom_response: rule.custom_response,
+            keywords: rule.keywords,
+            threshold: rule.threshold,
+        }
+    }
+}
+
+/// What the panel sends when it creates or edits a rule.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AutomodRuleInput {
+    name: String,
+    rule_type: String,
+    #[serde(default)]
+    description: String,
+    #[serde(default = "default_automod_action")]
+    action: String,
+    #[serde(default)]
+    affected_roles: Vec<String>,
+    #[serde(default)]
+    ignored_roles: Vec<String>,
+    #[serde(default)]
+    affected_channels: Vec<String>,
+    #[serde(default)]
+    ignored_channels: Vec<String>,
+    #[serde(default)]
+    log_channel_id: String,
+    #[serde(default)]
+    custom_response: String,
+    #[serde(default)]
+    keywords: Vec<String>,
+    #[serde(default)]
+    threshold: i64,
+}
+
+fn default_automod_action() -> String {
+    "delete".to_owned()
+}
+
+fn clean_keywords(raw: &[String]) -> Vec<String> {
+    raw.iter()
+        .map(|s| s.trim().to_lowercase())
+        .filter(|s| !s.is_empty())
+        .take(200)
+        .collect()
+}
+
+impl AutomodRuleInput {
+    /// Checks the fields and turns the payload into a rule the bot can run.
+    fn into_rule(self) -> Result<automod::NewRule, ApiErr> {
+        let name = self.name.trim().to_owned();
+        if name.is_empty() || name.chars().count() > 60 {
+            return Err(ApiErr::bad("Rule name must be 1 to 60 characters."));
+        }
+        if !automod::RULE_TYPES.iter().any(|(key, _, _)| *key == self.rule_type) {
+            return Err(ApiErr::bad("Unknown rule type."));
+        }
+        if !automod::ACTIONS.iter().any(|(key, _, _)| *key == self.action) {
+            return Err(ApiErr::bad("Unknown action."));
+        }
+        let keywords = clean_keywords(&self.keywords);
+        if self.rule_type == "bad_words" && keywords.is_empty() {
+            return Err(ApiErr::bad("Add at least one word to watch."));
+        }
+        let custom_response: String = self.custom_response.chars().take(1000).collect();
+        Ok(automod::NewRule {
+            name,
+            rule_type: self.rule_type,
+            description: self.description.trim().chars().take(200).collect(),
+            action: self.action,
+            affected_roles: clean_ids(&self.affected_roles),
+            ignored_roles: clean_ids(&self.ignored_roles),
+            affected_channels: clean_ids(&self.affected_channels),
+            ignored_channels: clean_ids(&self.ignored_channels),
+            log_channel_id: non_empty(Some(self.log_channel_id)),
+            custom_response,
+            keywords,
+            threshold: self.threshold.clamp(0, 100_000),
+        })
+    }
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AutomodSettings {
+    default_action: String,
+    default_log_channel_id: String,
+    mute_duration: i64,
+    delete_message: bool,
+    ignore_bots: bool,
+    ignore_staff: bool,
+    max_warnings: i64,
+}
+
+pub async fn list_automod_rules(State(state): State<AppState>) -> Result<Json<Vec<AutomodRule>>, ApiErr> {
+    let gid = guild_id(&state);
+    let rules = automod::list_rules(&state.pool, gid)
+        .await
+        .map_err(db_err)?;
+    Ok(Json(rules.into_iter().map(AutomodRule::from).collect()))
+}
+
+pub async fn add_automod_rule(
+    State(state): State<AppState>,
+    Extension(user): Extension<AuthUser>,
+    headers: HeaderMap,
+    Json(body): Json<AutomodRuleInput>,
+) -> Result<StatusCode, ApiErr> {
+    require_csrf(&user, &headers)?;
+    let gid = guild_id(&state);
+    let count = automod::list_rules(&state.pool, gid)
+        .await
+        .map_err(db_err)?
+        .len();
+    if count >= 50 {
+        return Err(ApiErr::bad("Rule limit (50) reached."));
+    }
+    let rule = body.into_rule()?;
+    automod::insert_rule(&state.pool, gid, &rule)
+        .await
+        .map_err(db_err)?;
+    Ok(StatusCode::CREATED)
+}
+
+pub async fn edit_automod_rule(
+    State(state): State<AppState>,
+    Extension(user): Extension<AuthUser>,
+    headers: HeaderMap,
+    Path(id): Path<i64>,
+    Json(body): Json<AutomodRuleInput>,
+) -> Result<StatusCode, ApiErr> {
+    require_csrf(&user, &headers)?;
+    let rule = body.into_rule()?;
+    let changed = automod::update_rule(&state.pool, guild_id(&state), id, &rule)
+        .await
+        .map_err(db_err)?;
+    if !changed {
+        return Err(ApiErr::not_found("Rule not found."));
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn toggle_automod_rule(
+    State(state): State<AppState>,
+    Extension(user): Extension<AuthUser>,
+    headers: HeaderMap,
+    Path(id): Path<i64>,
+    Json(body): Json<Toggle>,
+) -> Result<StatusCode, ApiErr> {
+    require_csrf(&user, &headers)?;
+    let changed = automod::set_rule_enabled(&state.pool, guild_id(&state), id, body.enabled)
+        .await
+        .map_err(db_err)?;
+    if !changed {
+        return Err(ApiErr::not_found("Rule not found."));
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn delete_automod_rule(
+    State(state): State<AppState>,
+    Extension(user): Extension<AuthUser>,
+    headers: HeaderMap,
+    Path(id): Path<i64>,
+) -> Result<StatusCode, ApiErr> {
+    require_csrf(&user, &headers)?;
+    let changed = automod::delete_rule(&state.pool, guild_id(&state), id)
+        .await
+        .map_err(db_err)?;
+    if !changed {
+        return Err(ApiErr::not_found("Rule not found."));
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn get_automod_settings(
+    State(state): State<AppState>,
+) -> Result<Json<AutomodSettings>, ApiErr> {
+    let settings = automod::load_settings(&state.pool, guild_id(&state))
+        .await
+        .map_err(db_err)?;
+    Ok(Json(AutomodSettings {
+        default_action: settings.default_action,
+        default_log_channel_id: settings.default_log_channel_id.unwrap_or_default(),
+        mute_duration: settings.mute_duration,
+        delete_message: settings.delete_message,
+        ignore_bots: settings.ignore_bots,
+        ignore_staff: settings.ignore_staff,
+        max_warnings: settings.max_warnings,
+    }))
+}
+
+pub async fn put_automod_settings(
+    State(state): State<AppState>,
+    Extension(user): Extension<AuthUser>,
+    headers: HeaderMap,
+    Json(body): Json<AutomodSettings>,
+) -> Result<StatusCode, ApiErr> {
+    require_csrf(&user, &headers)?;
+    if !automod::ACTIONS.iter().any(|(key, _, _)| *key == body.default_action) {
+        return Err(ApiErr::bad("Unknown default action."));
+    }
+    let settings = automod::Settings {
+        default_action: body.default_action,
+        default_log_channel_id: non_empty(Some(body.default_log_channel_id)),
+        mute_duration: body.mute_duration.clamp(60, 86_400),
+        delete_message: body.delete_message,
+        ignore_bots: body.ignore_bots,
+        ignore_staff: body.ignore_staff,
+        max_warnings: body.max_warnings.clamp(0, 20),
+    };
+    automod::save_settings(&state.pool, guild_id(&state), &settings)
+        .await
+        .map_err(db_err)?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DiscordOption {
+    id: String,
+    name: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AutomodContext {
+    roles: Vec<DiscordOption>,
+    channels: Vec<DiscordOption>,
+}
+
+/// Roles and channels of the guild, so the panel can offer them as choices.
+/// Reads the cache first and falls back to the Discord API when the cache is
+/// still cold.
+pub async fn automod_context(State(state): State<AppState>) -> Json<AutomodContext> {
+    let gid = Id::new(guild_id(&state));
+    let mut roles: Vec<DiscordOption> = state
+        .cache
+        .guild_roles(gid)
+        .map(|ids| {
+            ids.iter()
+                .filter_map(|id| {
+                    state.cache.role(*id).map(|role| DiscordOption {
+                        id: role.id.get().to_string(),
+                        name: role.name.clone(),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    if roles.is_empty()
+        && let Ok(fetched) = state.http.roles(gid).await
+    {
+        roles = fetched
+            .models()
+            .await
+            .unwrap_or_default()
+            .iter()
+            .map(|role| DiscordOption {
+                id: role.id.get().to_string(),
+                name: role.name.clone(),
+            })
+            .collect();
+    }
+    roles.sort_by_key(|role| role.id.len());
+
+    let mut channels: Vec<DiscordOption> = state
+        .cache
+        .guild_channels(gid)
+        .map(|ids| {
+            ids.iter()
+                .filter_map(|id| state.cache.channel(*id).map(|channel| channel))
+                .filter(|channel| {
+                    matches!(
+                        channel.kind,
+                        twilight_model::channel::ChannelType::GuildText
+                            | twilight_model::channel::ChannelType::GuildAnnouncement
+                    )
+                })
+                .map(|channel| DiscordOption {
+                    id: channel.id.get().to_string(),
+                    name: channel.name.clone().unwrap_or_else(|| channel.id.get().to_string()),
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    if channels.is_empty()
+        && let Ok(fetched) = state.http.guild_channels(gid).await
+    {
+        channels = fetched
+            .models()
+            .await
+            .unwrap_or_default()
+            .iter()
+            .filter(|channel| {
+                matches!(
+                    channel.kind,
+                    twilight_model::channel::ChannelType::GuildText
+                        | twilight_model::channel::ChannelType::GuildAnnouncement
+                )
+            })
+            .map(|channel| DiscordOption {
+                id: channel.id.get().to_string(),
+                name: channel.name.clone().unwrap_or_else(|| channel.id.get().to_string()),
+            })
+            .collect();
+    }
+    channels.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    Json(AutomodContext { roles, channels })
 }
 
 // ---------------- ranks ----------------

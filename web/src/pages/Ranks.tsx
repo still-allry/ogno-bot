@@ -58,7 +58,7 @@ export function RanksPage() {
       {!data && !error && <Loading />}
 
       {data && (
-        <Card reveal className="overflow-hidden">
+        <Card className="overflow-hidden">
           {data.length === 0 ? (
             <Empty>No ranks configured. Add one above.</Empty>
           ) : (

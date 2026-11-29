@@ -76,7 +76,7 @@ export function SettingsPage() {
           />
         </Card>
 
-        <Card reveal className="space-y-4 p-5">
+        <Card className="space-y-4 p-5">
           <h2 className="font-display text-lg font-semibold text-ink">Managers and channels</h2>
           <Field
             label="Manager role IDs"

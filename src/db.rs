@@ -20,6 +20,10 @@ pub async fn init(url: &str) -> Result<SqlitePool> {
         .execute(&pool)
         .await?;
 
+    sqlx::raw_sql(include_str!("../migrations/0002_automod.sql"))
+        .execute(&pool)
+        .await?;
+
     Ok(pool)
 }
 
@@ -309,6 +313,25 @@ pub async fn set_case_active(pool: &SqlitePool, guild_id: u64, id: i64, active: 
         .execute(pool)
         .await?;
     Ok(())
+}
+
+/// Counts the open cases of one kind for one member. Automod uses it to know
+/// when a member collected enough warnings.
+pub async fn count_active_cases(
+    pool: &SqlitePool,
+    guild_id: u64,
+    kind: &str,
+    target_id: u64,
+) -> Result<i64> {
+    let count: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM cases WHERE guild_id = ? AND kind = ? AND target_id = ? AND active = 1",
+    )
+    .bind(guild_id.to_string())
+    .bind(kind)
+    .bind(target_id.to_string())
+    .fetch_one(pool)
+    .await?;
+    Ok(count)
 }
 
 pub async fn clear_warnings(pool: &SqlitePool, guild_id: u64, target: u64) -> Result<u64> {

@@ -91,7 +91,7 @@ export function ConfigPage() {
         </Card>
 
         <div className="space-y-4">
-          <Card reveal className="space-y-4 p-5">
+          <Card className="space-y-4 p-5">
             <h2 className="font-display text-lg font-semibold text-ink">Autoroles on join</h2>
             <Field
               label="Role IDs"
@@ -102,7 +102,7 @@ export function ConfigPage() {
             />
           </Card>
 
-          <Card reveal className="space-y-4 p-5">
+          <Card className="space-y-4 p-5">
             <h2 className="font-display text-lg font-semibold text-ink">Lockdown channels</h2>
             <Field
               label="Channel IDs"

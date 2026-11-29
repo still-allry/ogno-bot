@@ -58,7 +58,7 @@ export function WarningsPage() {
       {!data && !error && <Loading />}
 
       {data && (
-        <Card reveal className="overflow-hidden">
+        <Card className="overflow-hidden">
           {data.length === 0 ? (
             <Empty>No active warnings.</Empty>
           ) : (

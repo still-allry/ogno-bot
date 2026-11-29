@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Chart, CategoryScale, Filler, Legend, LineController, LineElement, LinearScale, PointElement, Tooltip } from "chart.js";
 import { ScrollTrigger, reducedMotion } from "../lib/gsap";
+import { token } from "../lib/theme";
 
 Chart.register(CategoryScale, Filler, Legend, LineController, LineElement, LinearScale, PointElement, Tooltip);
 
@@ -8,10 +9,11 @@ export interface Series {
   label: string;
   data: number[];
   color: string;
+  fill?: string;
 }
 
 /** A line chart that is built and drawn the first time it scrolls into view. */
-export function LineChart({ labels, series }: { labels: string[]; series: Series[] }) {
+export function LineChart({ labels, series, label }: { labels: string[]; series: Series[]; label: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -24,6 +26,8 @@ export function LineChart({ labels, series }: { labels: string[]; series: Series
       start: "top 90%",
       once: true,
       onEnter: () => {
+        const grid = token("--chart-grid");
+        const text = token("--chart-label");
         chart = new Chart(el, {
           type: "line",
           data: {
@@ -32,7 +36,7 @@ export function LineChart({ labels, series }: { labels: string[]; series: Series
               label: s.label,
               data: s.data,
               borderColor: s.color,
-              backgroundColor: `${s.color}22`,
+              backgroundColor: s.fill ?? s.color,
               fill: true,
               tension: 0.35,
               pointRadius: 0,
@@ -43,12 +47,12 @@ export function LineChart({ labels, series }: { labels: string[]; series: Series
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            animation: reducedMotion() ? false : { duration: 900, easing: "easeOutQuart" },
+            animation: reducedMotion() ? false : { duration: 600, easing: "easeOutQuart" },
             interaction: { mode: "index", intersect: false },
-            plugins: { legend: { labels: { color: "#b8b3c9", boxWidth: 10, usePointStyle: true } } },
+            plugins: { legend: { labels: { color: text, boxWidth: 10, usePointStyle: true } } },
             scales: {
-              x: { grid: { color: "rgba(255,255,255,0.05)" }, ticks: { color: "#7d7893", maxRotation: 0, autoSkip: true } },
-              y: { grid: { color: "rgba(255,255,255,0.05)" }, ticks: { color: "#7d7893" }, beginAtZero: true },
+              x: { grid: { color: grid }, ticks: { color: text, maxRotation: 0, autoSkip: true } },
+              y: { grid: { color: grid }, ticks: { color: text }, beginAtZero: true },
             },
           },
         });
@@ -62,8 +66,8 @@ export function LineChart({ labels, series }: { labels: string[]; series: Series
   }, [labels, series]);
 
   return (
-    <div className="relative h-64 w-full">
-      <canvas ref={canvas} role="img" aria-label="Line chart of server activity" />
+    <div className="relative h-64 w-full min-w-0">
+      <canvas ref={canvas} role="img" aria-label={label} className="block max-w-full" />
     </div>
   );
 }

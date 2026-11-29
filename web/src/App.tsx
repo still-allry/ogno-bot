@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router";
 import { AppShell } from "./components/Shell";
 import { SessionProvider } from "./lib/session";
 import { ToastProvider } from "./lib/toast";
+import { AutomodPage } from "./pages/Automod";
 import { CaseDetailPage } from "./pages/CaseDetail";
 import { CasesPage } from "./pages/Cases";
 import { CommandsPage } from "./pages/Commands";
@@ -26,6 +27,7 @@ export default function App() {
             <Route index element={<DashboardPage />} />
             <Route path="settings" element={<SettingsPage />} />
             <Route path="modules" element={<ModulesPage />} />
+            <Route path="modules/automod" element={<AutomodPage />} />
             <Route path="commands" element={<CommandsPage />} />
             <Route path="config" element={<ConfigPage />} />
             <Route path="cases" element={<CasesPage />} />

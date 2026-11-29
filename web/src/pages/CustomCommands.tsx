@@ -79,7 +79,7 @@ export function CustomCommandsPage() {
       {!data && !error && <Loading />}
 
       {data && (
-        <Card reveal className="overflow-hidden">
+        <Card className="overflow-hidden">
           {data.length === 0 ? (
             <Empty>No custom commands yet. Add one above.</Empty>
           ) : (

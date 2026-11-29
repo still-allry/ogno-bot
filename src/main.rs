@@ -1,3 +1,4 @@
+mod automod;
 mod bot;
 mod config;
 mod db;
@@ -42,7 +43,7 @@ async fn main() -> Result<()> {
         cfg: cfg.clone(),
         app_id,
         started: std::time::Instant::now(),
-        automod: Arc::new(std::sync::Mutex::new(std::collections::HashMap::new())),
+        automod: Arc::new(std::sync::Mutex::new(automod::Tracker::default())),
     };
 
     bot::register_commands(&ctx).await?;

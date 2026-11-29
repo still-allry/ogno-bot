@@ -37,7 +37,7 @@ export function ModulesPage() {
       {data && data.length > 0 && (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {data.map((item) => (
-            <Card key={item.key} reveal className="flex flex-col gap-4 p-5">
+            <Card key={item.key} className="flex flex-col gap-4 p-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h2 className="font-display text-base font-semibold text-ink">{item.name}</h2>

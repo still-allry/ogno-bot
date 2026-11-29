@@ -62,7 +62,7 @@ export function NotesPage() {
       {!data && !error && <Loading />}
 
       {data && (
-        <Card reveal className="overflow-hidden">
+        <Card className="overflow-hidden">
           {data.length === 0 ? (
             <Empty>No notes yet.</Empty>
           ) : (
